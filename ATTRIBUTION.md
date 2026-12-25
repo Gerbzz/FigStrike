@@ -4,43 +4,63 @@ Every asset bundled in this repository (images, icons, fonts, data files) is lis
 author, source and licence. `cargo xtask assets` fails if a file under `assets/` or
 `docs/images/` is missing from this list.
 
-FigCraft's user-interface icons are drawn in code (`crates/ui-egui/src/icons.rs`): original work,
-MIT OR Apache-2.0. No third-party icon sets are used.
+FigStrike's user-interface icons are drawn in code (`crates/ui-egui/src/icons.rs`): original upstream
+work, MIT OR Apache-2.0. The optional libraries below are for use in documents.
 
 ## Assets in this repository
 
 | Path | Author | Source | Licence | Notes |
 |---|---|---|---|---|
-| `docs/evidence/figstrike-windows-native-edited-20261023.png` | FigStrike contributors | [Successful hosted run 40019695994](https://github.com/Gerbzz/FigStrike/actions/runs/40019695994), source `18bbdce4af399c508612ecbad0a61e794ba710b9`; unmodified provenance-listed native frame | MIT OR Apache-2.0 | Synthetic native UI; adjacent provenance; no runtime-logo replacement |
-| `assets/branding/FigStrike-logo.svg` | FigStrike contributors (original vector artwork) | Original work; see `assets/branding/FigStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | README product mark; existing runtime and packaging unchanged |
-| `assets/branding/FigStrike-logo.png` | FigStrike contributors (original vector artwork) | Original work; see `assets/branding/FigStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | README product mark; existing runtime and packaging unchanged |
-| `assets/app-icon/` (all files: `figcraft.svg`, `figcraft-small.svg`, `figcraft-*.png`, `figcraft.ico`, `hicolor/`) | The project owner (engraving-style drawing, vectorised) | Original work, see [`assets/app-icon/README.md`](assets/app-icon/README.md); derived files rendered by `cargo xtask icon` | MIT OR Apache-2.0, [`assets/app-icon/LICENSE.txt`](assets/app-icon/LICENSE.txt) | FigCraft app icon (chameleon) |
-| `assets/branding/PWDS-logo.png` | Pro WebDev Solutions | Existing approved mark from `Gerbzz/PWDS-Strike-Launcher`, copied byte for byte | Separate PWDS brand terms in [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt) | FigStrike home and About only; SHA-256 `B4C19554261C06EFCA0EE81879BC9CCCAFBEF7FDE84E92328354324E39670C18` |
-| `docs/images/` (all screenshots and exports: `shot-*.png`, `art-*.png`) | FigCraft contributors | Screenshots of FigCraft showing synthetic demo documents made in FigCraft, and PNG exports of those documents by FigCraft's renderer | MIT OR Apache-2.0 | No third-party artwork |
-| `docs/evidence/created.png` | FigStrike contributors | PNG exported by the FigStrike CLI from the synthetic command script `.github/figstrike-smoke.json` in [hosted run 38734789749](https://github.com/Gerbzz/FigStrike/actions/runs/38734789749) | MIT OR Apache-2.0 | Workflow result; no third-party artwork |
-| `docs/evidence/ridgeline.png` | FigCraft contributors; exported by FigStrike | PNG exported by the FigStrike CLI from `examples/ridgeline-app.figcraft` in [hosted run 38734789749](https://github.com/Gerbzz/FigStrike/actions/runs/38734789749) | MIT OR Apache-2.0 | Synthetic upstream demo; no third-party artwork |
-| `docs/evidence/figstrike-first-run.png` | FigStrike contributors; underlying template art by FigCraft contributors | Native desktop screenshot captured in [hosted run 38739905782](https://github.com/Gerbzz/FigStrike/actions/runs/38739905782), including the separately licensed PWDS logo | UI and templates: MIT OR Apache-2.0; logo: [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt) | Uncropped Xvfb first-run screen |
-| `docs/evidence/figstrike-windows-editor.png` | FigStrike contributors | Unmodified Windows native editor screen capture from [green run 38746168229](https://github.com/Gerbzz/FigStrike/actions/runs/38746168229), showing the synthetic design created by the CLI | MIT OR Apache-2.0 | 1024×768 hosted desktop; the window did not use all virtual screen pixels |
-| `docs/evidence/figstrike-windows-created.png` | FigStrike contributors | Windows CLI PNG export from `.github/figstrike-smoke.json` in [green run 38746168229](https://github.com/Gerbzz/FigStrike/actions/runs/38746168229) | MIT OR Apache-2.0 | Synthetic text and auto layout |
-| `docs/evidence/figstrike-windows-ridgeline.png` | FigCraft contributors; exported by FigStrike | Windows CLI PNG export of synthetic `examples/ridgeline-app.figcraft` in [green run 38746168229](https://github.com/Gerbzz/FigStrike/actions/runs/38746168229) | MIT OR Apache-2.0 | No third-party artwork |
-| `docs/evidence/figstrike-windows-ridgeline-mobile-crop.png` | FigCraft contributors; exported by FigStrike | Pixel-exact mobile-artboard crop `(1300, 0, 393, 852)` from the full Windows Ridgeline export above | MIT OR Apache-2.0 | Full original retained for provenance; no third-party artwork |
-| `docs/evidence/figstrike-windows-verification.json`, `docs/evidence/figstrike-windows-desktop-status.json` | FigStrike contributors | Machine-readable CLI and native-window reports from [green run 38746168229](https://github.com/Gerbzz/FigStrike/actions/runs/38746168229) | MIT OR Apache-2.0 | These reports are synthetic verification, not release acceptance |
-| `docs/evidence/figstrike-windows-native-edited.figcraft` | FigStrike contributors | Synthetic native-editor document created, keyboard-edited, saved and reopened in [green run 38760286187](https://github.com/Gerbzz/FigStrike/actions/runs/38760286187) | MIT OR Apache-2.0 | Original frame and rectangle; no third-party media |
-| `docs/evidence/figstrike-windows-native-edited.png` | FigStrike contributors | Unmodified in-app screenshot of the reopened Windows editor in [green run 38760286187](https://github.com/Gerbzz/FigStrike/actions/runs/38760286187) | MIT OR Apache-2.0 | 1024x768 hosted desktop; saved frame and rectangle visible |
-| `docs/evidence/figstrike-windows-native-edit-verification.json` | FigStrike contributors | Exact before, edited and reopened node values from [green run 38760286187](https://github.com/Gerbzz/FigStrike/actions/runs/38760286187) | MIT OR Apache-2.0 | Native control channel routed ArrowRight through the UI shortcut handler |
+| `assets/branding/FigStrike-logo.svg` | FigStrike contributors (original vector artwork) | Original work; see `assets/branding/FigStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | FigStrike product mark master SVG |
+| `assets/branding/FigStrike-logo.png` | FigStrike contributors (original vector artwork) | Original work; see `assets/branding/FigStrike-logo.provenance.json` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | FigStrike 1024x1024 RGBA PNG |
+| `assets/branding/FigStrike-icon-256.png`, `assets/branding/FigStrike-icon-128.png`, `assets/branding/FigStrike.ico` | FigStrike contributors | Derived from `assets/branding/FigStrike-logo.png` (multi-size 16/32/48/64/128/256 Windows ICO and runtime PNGs) | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Runtime window icon, UI brand icon, and Windows executable resource icon |
+| `assets/branding/FigStrike-logo.provenance.json` | FigStrike contributors | Original provenance manifest for `FigStrike-logo.svg` and `FigStrike-logo.png` | MIT OR Apache-2.0 | SHA-256 provenance record |
+| `assets/branding/PWDS-logo.png` | Pro WebDev Solutions | Existing approved mark from `Gerbzz/PWDS-Strike-Launcher`, copied byte for byte | Separate PWDS brand terms in [`assets/branding/LICENSE-brand.txt`](assets/branding/LICENSE-brand.txt) | FigStrike About banner and README publisher mark; SHA-256 `B4C19554261C06EFCA0EE81879BC9CCCAFBEF7FDE84E92328354324E39670C18` |
+| `assets/libraries/` (`ui-kit.json`, `ui-kit.figcraft`) | FigCraft contributors | Original upstream work: built-in UI kit library from `storytold/figcraft` (`c728e39d7a57c876335f94334e0bd279ce1a8ba9`) | MIT OR Apache-2.0 | Text names Inter (OFL, from craft-fonts or the system); font not embedded |
+| `docs/evidence/` (all files) | FigStrike contributors | Retained synthetic native Windows/Linux verification captures, crops, and JSON reports from `Gerbzz/FigStrike` | MIT OR Apache-2.0 (PWDS mark subject to `assets/branding/LICENSE-brand.txt`) | Historical provenance captures from `archive/pre-20261225` |
+| `docs/images/` (all screenshots and exports: `shot-*.png`, `art-*.png`) | FigCraft contributors | Upstream synthetic demo screenshots and exports from `storytold/figcraft` | MIT OR Apache-2.0 | No third-party artwork |
 | `examples/*.figcraft` | FigCraft contributors | Synthetic demo documents built through FigCraft's command API; invented copy, shapes and vectors drawn from scratch, no images or embedded fonts | MIT OR Apache-2.0 | Text uses Inter (OFL, from craft-fonts or the system); no third-party artwork |
+
+## Upstream foundation provenance
+
+| Component | Upstream repository | Pinned revision | Licence |
+|---|---|---|---|
+| FigCraft application engine & UI | `https://github.com/storytold/figcraft` | `c728e39d7a57c876335f94334e0bd279ce1a8ba9` (v0.21.0) | MIT OR Apache-2.0 |
+| Craft shared libraries (`craft-libs`) | `https://github.com/storytold/craft-libs` | `d4d1ef7687474a45a8201b3b75aaedfb707306f5` | MIT OR Apache-2.0 |
+| egui fork | `https://github.com/storytold/egui` | `600b52a40c0198f45567e3768eb359182aae7675` | MIT OR Apache-2.0 |
+
+Upstream ArtCraft trademarks (`docs/brand/`), upstream chameleon icons (`assets/app-icon/`), upstream CI workflows (`.github/workflows/*`), and upstream agent rules (`AGENTS.md`, `CLAUDE.md`) are removed in FigStrike.
+
+## Icon libraries downloaded on request
+
+| Path | Author | Source | Licence | Notes |
+|---|---|---|---|---|
+| `FigStrike/Icons/hugeicons/` (app data) | Hugeicons | [Hugeicons Free, Stroke Rounded](https://github.com/hugeicons/hugeicons/tree/main/packages/core-free-icons), [@hugeicons/core-free-icons 4.5.0](https://registry.npmjs.org/@hugeicons/core-free-icons/-/core-free-icons-4.5.0.tgz) | MIT, copyright (c) 2025 Hugeicons, full text in `NOTICE` | On request, verifies archive, converts icon data to SVG and keeps `LICENSE.md` as `LICENSE` beside the icons. No icons are bundled. |
+| `crates/engine/src/icons_tests.rs` (`MARK`) | FigCraft contributors | Original synthetic path and circle in the package's data format, packed by `tgz` in the test | MIT OR Apache-2.0 | No third-party geometry |
 
 ## Fonts (build input, not in this repository)
 
-Release builds embed fonts from the optional craft-fonts build input
+Release builds may embed fonts from the optional craft-fonts build input
 ([storytold/craft-fonts](https://github.com/storytold/craft-fonts), `CRAFT_FONTS_DIR`). Its own
 `ATTRIBUTION.md` and licence files are authoritative; the packages ship each font's licence.
 
 | Family | Licence | Upstream |
 |---|---|---|
+| Figtree (the interface font) | SIL Open Font License 1.1 | https://github.com/erikdkennedy/figtree |
 | Inter | SIL Open Font License 1.1 | https://github.com/rsms/inter |
-| Roboto, Montserrat, Lato, Open Sans, Poppins, Nunito Sans, Merriweather, Playfair Display, Source Sans 3, Source Serif 4, Carlito, Caladea | SIL Open Font License 1.1 | Google Fonts / upstream repositories (see craft-fonts) |
+| Archivo | SIL Open Font License 1.1 | [Google Fonts / Archivo](https://github.com/google/fonts/tree/6c70c829f09ea345d3590406693220ea35c6553f/ofl/archivo) |
+| Roboto, Montserrat, Lato, Open Sans, Poppins, Nunito Sans, Merriweather, Playfair Display, Carlito, Caladea | SIL Open Font License 1.1 | Google Fonts / upstream repositories (see craft-fonts) |
 | Liberation Sans, Serif, Mono | SIL Open Font License 1.1 | https://github.com/liberationfonts |
-| BIZ UDPGothic, BIZ UDMincho, Shippori Mincho, Noto Sans Arabic | SIL Open Font License 1.1 | Google Fonts (see craft-fonts) |
+| BIZ UDPGothic, BIZ UDMincho, Shippori Mincho, Noto Sans Arabic, Noto Sans Georgian | SIL Open Font License 1.1 | Google Fonts (see craft-fonts) |
+| Noto Sans Thai, Lao, Hebrew, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam (script fallbacks) | SIL Open Font License 1.1 | Google Fonts / notofonts (see craft-fonts) |
+
+The central catalog also contains Adobe-authored Source Sans 3 and Source Serif 4.
+FigStrike filters both families from every build in accordance with the upstream asset policy.
 
 egui's default fonts (compiled into the `egui`/`epaint` crates) keep their own licences (OFL / Apache-2.0 / Ubuntu Font Licence); see those crates.
+
+## egui dependency font icons
+
+| Asset | Author | Source | Licence | Use |
+|---|---|---|---|---|
+| `epaint_default_fonts::EGUI_ICONS`, `epaint_default_fonts::EMOJI_ICON` (dependency font inputs) | John Slegers | [egui 6d518fc7](https://github.com/storytold/egui/tree/6d518fc799681571963842f95b55a6b68431b15a/crates/epaint_default_fonts/fonts), [emoji-icon-font](https://github.com/jslegers/emoji-icon-font) | MIT (Copyright (c) 2014 John Slegers; full upstream text in `NOTICE`) | Dependency assets unmodified here; no font file copied into this repository. |
