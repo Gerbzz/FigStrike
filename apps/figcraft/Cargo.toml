@@ -2,9 +2,8 @@
 name = "figcraft"
 version.workspace = true
 edition.workspace = true
-license.workspace = true
 publish = false
-description = "FigCraft desktop app"
+description = "FigStrike desktop app"
 default-run = "figcraft"
 
 [lints]

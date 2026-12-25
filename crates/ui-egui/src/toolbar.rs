@@ -566,8 +566,8 @@ fn help_button(app: &mut FigApp, ui: &mut Ui, canvas: Rect, covered: Rect, t: &T
     ui.painter().circle_filled(hr.center(), 16.0, t.panel);
     ui.painter().text(hr.center(), Align2::CENTER_CENTER, "?", crate::theme::regular(15.0), t.text);
     crate::right::menu_popup(&hresp).show(|ui| {
-        // The Nightly has no update check: the Launcher keeps it on the version it installed.
-        let checks = !crate::channel::is_nightly();
+        // Hide update checks when updates are disabled (including FigStrike desktop and Nightly builds).
+        let checks = !crate::channel::is_nightly() && app.updates_enabled();
         for (l, c) in [
             (tr("Getting started"), "help.gettingStarted"),
             (tr("Keyboard shortcuts"), "help.shortcuts"),

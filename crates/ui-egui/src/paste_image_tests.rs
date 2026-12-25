@@ -211,7 +211,7 @@ fn cmd_v_pastes_an_image_copied_elsewhere() {
 #[test]
 fn a_copied_image_file_pastes_its_contents_even_when_the_clipboard_offers_a_filename_and_icon() {
     let mut w = Win::new();
-    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/figcraft-48.png");
+    let file = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets/branding/FigStrike-icon-128.png");
     *w.clip.borrow_mut() =
         Clip { file: Some(file.clone()), text: Some("figcraft-48.png".into()), image: Some((2, 2, vec![255; 16])), ..Clip::default() };
     w.cmd_v();

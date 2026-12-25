@@ -39,7 +39,7 @@ pub(crate) use host_files::HostFiles;
 pub use craft_ui::shell::embed::before_ui;
 
 /// The id every OS window of the app carries, as the main window's builder sets it.
-const APP_ID: &str = "ai.storyteller.figcraft";
+const APP_ID: &str = "com.pwds.figstrike";
 
 /// The scripts of the interface languages, for the font stack.
 static SCRIPTS: I18nScripts = I18nScripts;
@@ -83,10 +83,9 @@ pub fn headless_context() -> egui::Context {
 /// Who FigCraft is to the framework's dialogs (the update dialogs show its name and icon), and the file service
 /// their Browse… buttons pick through.
 pub(crate) fn host(files: Arc<HostFiles>) -> Arc<Host> {
-    let builder = Host::builder(AppInfo { id: "figcraft", name: "FigCraft", version: env!("CARGO_PKG_VERSION") }).files(files);
+    let builder = Host::builder(AppInfo { id: "figstrike", name: "FigStrike", version: env!("CARGO_PKG_VERSION") }).files(files);
     #[cfg(not(target_arch = "wasm32"))]
-    let builder =
-        builder.app_icon(craft_host::AppIconSource::new(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.figcraft.png")));
+    let builder = builder.app_icon(craft_host::AppIconSource::new(include_bytes!("../../../assets/branding/FigStrike-icon-128.png")));
     Arc::new(builder.build())
 }
 

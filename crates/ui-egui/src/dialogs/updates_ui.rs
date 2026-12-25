@@ -77,6 +77,18 @@ impl FigApp {
         self.updates_rt.startup_check = false;
         self.updates_rt.check_requested = false;
     }
+
+    /// Whether update checks are active in this run.
+    pub(crate) fn updates_enabled(&self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            self.updates_rt.updater.is_some()
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            false
+        }
+    }
 }
 
 pub(crate) fn check(app: &mut FigApp) {

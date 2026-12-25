@@ -270,11 +270,11 @@ impl eframe::App for App {
 }
 
 /// The Windows taskbar identity of the Nightly: distinct from stable's, so both can be open.
-const NIGHTLY_WINDOW_ID: &str = "ai.storyteller.figcraft.nightly-v1";
+const NIGHTLY_WINDOW_ID: &str = "com.pwds.figstrike.nightly-v1";
 
 /// The window and Wayland/X11 app id: the Nightly's own, so its window is not the stable app's.
 fn window_app_id() -> &'static str {
-    if launch_profile::current().is_nightly() { NIGHTLY_WINDOW_ID } else { "ai.storyteller.figcraft" }
+    if launch_profile::current().is_nightly() { NIGHTLY_WINDOW_ID } else { "com.pwds.figstrike" }
 }
 
 /// Whether a desktop session can show a dialog (a headless run has no one to ask).
@@ -390,14 +390,7 @@ fn main() -> eframe::Result {
     // The launch profile comes before the logger, the update helper, fonts and saved state.
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     let nightly = launch_profile::current().is_nightly();
-    // Windows: the update helper is a copy of this program started with `--finish-update`. The
-    // Nightly has none: the Launcher owns its version.
-    #[cfg(windows)]
-    if !nightly
-        && let Some(result) = craft_update::self_update::finish(&figcraft_ui_egui::UPDATE_APP, &std::env::args_os().skip(1).collect::<Vec<_>>())
-    {
-        std::process::exit(i32::from(result.is_err()));
-    }
+    // Upstream ArtCraft self-update helper is disabled in FigStrike builds.
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("warn")).init();
     let args: Vec<String> = if nightly {
         // The launcher hands these over after `--`, which `parse` takes as file names verbatim (that
@@ -421,7 +414,7 @@ fn main() -> eframe::Result {
     // answered before any startup effect (`prepare_launch`).
     if !nightly && args.iter().any(|a| a == "--version" || a == "-V") {
         println!(
-            "FigCraft {}{}",
+            "FigStrike {}{}",
             env!("CARGO_PKG_VERSION"),
             option_env!("FIGCRAFT_BUILD_SHA").filter(|s| !s.is_empty()).map(|s| format!(" ({s})")).unwrap_or_default()
         );
@@ -430,14 +423,14 @@ fn main() -> eframe::Result {
     let args = args::parse(&args);
     if let Some(flag) = args.unknown.first() {
         eprintln!(
-            "FigCraft: unknown option {flag}\nUsage: figcraft [--control PORT] [--automation-read-root DIR]... [--automation-write-root DIR]... [--automation-allow-server URL]... [FILE | figcraft://join?...]..."
+            "FigStrike: unknown option {flag}\nUsage: figcraft [--control PORT] [--automation-read-root DIR]... [--automation-write-root DIR]... [--automation-allow-server URL]... [FILE | figcraft://join?...]..."
         );
         std::process::exit(2);
     }
     let roots = match args.roots() {
         Ok(r) => r.map(Arc::new),
         Err(e) => {
-            eprintln!("FigCraft: {e}");
+            eprintln!("FigStrike: {e}");
             std::process::exit(2);
         }
     };
@@ -558,12 +551,8 @@ fn main() -> eframe::Result {
     if session.docs.is_empty() && opens_new_file(first_run, port.is_some()) && !offered && session.restore.joining().next().is_none() {
         let _ = session.execute("file.new", &json!({}));
     }
-    if nightly {
-        // The Launcher keeps the Nightly on the version it installed.
-        fig.disable_updates();
-    } else {
-        fig.set_startup_update_check(true);
-    }
+    // Upstream auto-update checks are disabled in FigStrike.
+    fig.disable_updates();
     let own_roots = roots.clone();
     let files = file_watch::Watch::start(wake(&ctx_slot), roots.clone());
     fig.automation_roots = roots;
@@ -587,12 +576,12 @@ fn main() -> eframe::Result {
             control_server::serve_listener(listener, token, roots, q.clone(), slot.clone(), events.clone())
         }) {
             Ok(running) => {
-                eprintln!("FigCraft control server listening on 127.0.0.1:{}", running.port());
+                eprintln!("FigStrike control server listening on 127.0.0.1:{}", running.port());
                 control = Some(running);
             }
             Err(e) => {
                 log::error!("control server: {e}");
-                eprintln!("FigCraft control server on port {p}: {e}");
+                eprintln!("FigStrike control server on port {p}: {e}");
             }
         }
     }

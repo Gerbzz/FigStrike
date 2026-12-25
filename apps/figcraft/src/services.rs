@@ -48,7 +48,7 @@ pub struct Desktop {
 
 /// The settings folder's name in the platform folder, as it always was (the suite keeps existing
 /// folder names), and craft-settings' app id: `FIGCRAFT_CONFIG_DIR` names another folder.
-const APP_ID: &str = "FigCraft";
+const APP_ID: &str = "FigStrike";
 
 /// Where the preferences, recovery copies and installed plugins live ([`settings_dir`]), or the
 /// Nightly's private profile.
@@ -1122,13 +1122,9 @@ impl Services for Desktop {
     }
 }
 
-/// The window icon from the bundled app icon (if present).
+/// The window icon from the bundled FigStrike brand icon.
 pub fn window_icon() -> Option<egui::IconData> {
-    // macOS wants Apple's padded grid; the other platforms the rounded tile edge to edge.
-    #[cfg(target_os = "macos")]
-    let bytes = include_bytes!("../../../assets/app-icon/figcraft-256.png");
-    #[cfg(not(target_os = "macos"))]
-    let bytes = include_bytes!("../../../assets/app-icon/hicolor/256x256/apps/ai.storyteller.figcraft.png");
+    let bytes = include_bytes!("../../../assets/branding/FigStrike-icon-256.png");
     let img = image::load_from_memory(bytes).ok()?.to_rgba8();
     let (w, h) = img.dimensions();
     Some(egui::IconData { rgba: img.into_raw(), width: w, height: h })
@@ -1223,7 +1219,7 @@ mod image_file_tests {
 
     #[test]
     fn desktop_paste_imports_the_copied_file_with_or_without_path_text() {
-        let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/app-icon/figcraft-48.png");
+        let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/branding/FigStrike-icon-128.png");
         let bytes = std::fs::read(&file).unwrap();
         // egui-winit delivers Ctrl+V as an empty paste event for a file-list-only clipboard.
         for text in [file.to_string_lossy().into_owned(), String::new()] {

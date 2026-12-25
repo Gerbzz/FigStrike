@@ -26,9 +26,9 @@ use serde_json::Value;
 /// FigCraft's id in the ArtCraft Launcher's app list.
 pub const LAUNCHER_APP_ID: &str = "figcraft";
 /// The app's name in messages and its agent folder's name.
-const APP_NAME: &str = "FigCraft";
+const APP_NAME: &str = "FigStrike";
 /// The settings folder's name in the platform folder, as the app has it (`services::APP_ID`).
-const SETTINGS_ID: &str = "FigCraft";
+const SETTINGS_ID: &str = "FigStrike";
 
 /// The stable app's settings folder, resolved as the app does (`apps/figcraft/src/services.rs`):
 /// `FIGCRAFT_CONFIG_DIR`, a `portable` marker beside the executable, else `FigCraft` in the

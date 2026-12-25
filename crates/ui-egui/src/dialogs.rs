@@ -48,7 +48,7 @@ pub mod version_compare;
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Where a report goes.
-const ISSUES: &str = "https://github.com/storytold/figcraft/issues";
+const ISSUES: &str = "https://github.com/Gerbzz/FigStrike/issues";
 
 /// What the desktop app says when its window couldn't open with `error` (no frame was drawn: the
 /// language is the one [`i18n::set`] picked from the preferences). `backend_set`: `WGPU_BACKEND`
@@ -176,35 +176,35 @@ pub(crate) fn tab_strip<T: Copy + PartialEq>(
     });
 }
 
-/// About ▸ About: the logo, version, blurb and links.
+/// About ▸ About: the PWDS/FigStrike banner, icon, version, blurb and links.
 fn about_body(ui: &mut egui::Ui, t: &Tokens) {
+    let version = crate::channel::version();
+    crate::brand::header(ui, &trf("Version {version}", &[("version", &version)]));
+    ui.add_space(12.0);
     ui.horizontal(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
         crate::theme::paint_app_icon(ui, r);
         ui.vertical(|ui| {
             let (wordmark, _) = ui.allocate_exact_size(vec2(130.0, 23.0), Sense::hover());
             crate::theme::paint_wordmark(ui.painter(), egui::pos2(wordmark.min.x, wordmark.center().y), 18.0, t);
-            let version = crate::channel::version();
             ui.label(RichText::new(trf("Version {version}", &[("version", &version)])).color(t.text_secondary));
-            // Which channel this is, and where to report a problem with it: a Nightly is not the
-            // stable app, and its reports need the commit it was built from.
             if crate::channel::is_nightly() {
                 let build = crate::channel::describe();
                 ui.label(RichText::new(build).color(t.text_secondary).font(regular(11.0)));
-                ui.hyperlink_to("Report a problem", "https://github.com/storytold/figcraft/issues/new/choose");
+                ui.hyperlink_to("Report a problem", "https://github.com/Gerbzz/FigStrike/issues/new/choose");
             }
         });
     });
     ui.add_space(12.0);
-    ui.label(tr(
-        "Interface design and prototyping. A free, open-source, clean-room design tool written from scratch in Rust, part of the ArtCraft Crafting Apps.",
-    ));
+    ui.label("FigStrike is a Rust interface design and prototyping application built on the FigCraft foundation.");
     ui.add_space(8.0);
-    ui.hyperlink_to("getartcraft.com/apps/figcraft", "https://getartcraft.com/apps/figcraft");
-    ui.hyperlink_to(tr("Join us on Discord"), "https://discord.gg/artcraft");
+    ui.hyperlink_to("Gerbzz/FigStrike", "https://github.com/Gerbzz/FigStrike");
+    ui.hyperlink_to("Upstream: storytold/figcraft", "https://github.com/storytold/figcraft");
     ui.add_space(8.0);
     ui.label(
-        RichText::new(tr("Dual-licensed MIT OR Apache-2.0. Made by the ArtCraft team and community.")).color(t.text_secondary).font(regular(11.0)),
+        RichText::new("Published by PWDS (Pro WebDev Solutions). Upstream FigCraft software is dual-licensed MIT OR Apache-2.0.")
+            .color(t.text_secondary)
+            .font(regular(11.0)),
     );
 }
 

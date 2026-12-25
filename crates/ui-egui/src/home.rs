@@ -252,7 +252,7 @@ fn sidebar(app: &mut FigApp, ui: &mut Ui, t: &Tokens, left: Rect) {
     let mark_x = if rtl {
         let font = crate::theme::brand(16.0);
         let width = |s: &str| ui.painter().layout_no_wrap(s.to_string(), font.clone(), t.text).size().x;
-        icon.min.x - 8.0 - width("Fig") - width("Craft")
+        icon.min.x - 8.0 - width("Fig") - width("Strike")
     } else {
         left.min.x + 52.0
     };

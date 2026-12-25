@@ -9,7 +9,7 @@
 /// prompt shows both, and an AppImage's menu entry gets the icon.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.figcraft.png")),
+    icon_png: Some(include_bytes!("../../../assets/branding/FigStrike-icon-128.png")),
     accent: Some([0x02, 0xda, 0x96]),
     ..craft_update::suite::FIGCRAFT
 };
@@ -18,6 +18,7 @@ pub mod a11y;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod agents;
 pub mod bidi;
+pub mod brand;
 pub mod canvas;
 pub mod channel;
 #[cfg(not(target_arch = "wasm32"))]
