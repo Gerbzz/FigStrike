@@ -143,7 +143,7 @@ pub fn dir() -> Option<PathBuf> {
         return Some(std::env::temp_dir().join(format!("figcraft-icons-tests-{}", std::process::id())));
     }
     let store = craft_font_catalog::font_store_dir(&craft_font_catalog::FontEnv::from_process())?;
-    Some(store.with_file_name("FigCraft").join("Icons"))
+    Some(store.with_file_name("FigStrike").join("Icons"))
 }
 
 pub fn library(id: &str) -> Option<&'static Library> {

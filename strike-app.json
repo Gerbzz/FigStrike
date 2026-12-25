@@ -1,0 +1,18 @@
+{
+  "id": "figstrike",
+  "name": "FigStrike",
+  "repo": "Gerbzz/FigStrike",
+  "category": "design",
+  "lane": "bucket_a",
+  "upstream": "storytold/figcraft",
+  "upstream_commit": "c728e39d7a57c876335f94334e0bd279ce1a8ba9",
+  "stack": "rust-egui",
+  "version": "0.21.0",
+  "publisher": "PWDS",
+  "bundle_id": "com.pwds.figstrike",
+  "binary_name": "figcraft.exe",
+  "cli_binary_name": "figcraft-cli.exe",
+  "portable_zip_pattern": "FigStrike-windows-x64.zip",
+  "appdata_dir": "%APPDATA%\\FigStrike",
+  "release_workflow": ".github/workflows/release-windows.yml"
+}

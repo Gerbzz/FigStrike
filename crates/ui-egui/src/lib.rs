@@ -5,13 +5,19 @@
 //! below this crate knows about egui, so the frontend can be replaced.
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-/// FigCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// FigStrike as craft-update knows it (runtime update checks are disabled in desktop builds).
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
+    id: "figstrike",
+    name: "FigStrike",
+    tagline: "UI design, prototyping, and component systems",
+    repo: "Gerbzz/FigStrike",
+    former_ids: &[],
+    former_names: &[],
     icon_png: Some(include_bytes!("../../../assets/branding/FigStrike-icon-128.png")),
     accent: Some([0x02, 0xda, 0x96]),
-    ..craft_update::suite::FIGCRAFT
+    developer: "PWDS",
+    bundle_id_override: Some("com.pwds.figstrike"),
 };
 
 pub mod a11y;

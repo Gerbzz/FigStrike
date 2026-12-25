@@ -300,13 +300,13 @@ fn refusal_dialog(flavor: build_flavor::BuildFlavor, desktop_session: bool, maco
 /// X11/Wayland desktop (its release build has no console), and on standard error in every case (macOS
 /// included: a modal there before the event loop never appears). Always exits 2.
 fn report_launch_profile_error(error: &str) -> ! {
-    eprintln!("FigCraft launch profile: {error}");
+    eprintln!("FigStrike launch profile: {error}");
     if refusal_dialog(build_flavor::COMPILED, desktop_session(), cfg!(target_os = "macos")) {
         if let Err(error) = initialize_nightly_identity() {
-            eprintln!("FigCraft launch profile: {error}");
+            eprintln!("FigStrike launch profile: {error}");
         } else {
             let _ = rfd::MessageDialog::new()
-                .set_title("FigCraft Nightly")
+                .set_title("FigStrike Nightly")
                 .set_description(error)
                 .set_level(rfd::MessageLevel::Error)
                 .set_buttons(rfd::MessageButtons::Ok)

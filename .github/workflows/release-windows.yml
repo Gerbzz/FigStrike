@@ -1,0 +1,219 @@
+name: Release Windows
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version override (e.g. 0.21.0); defaults to Cargo.toml workspace version"
+        required: false
+        type: string
+        default: ""
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-windows-x64:
+    name: Build & Package FigStrike (Windows x64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Resolve release metadata
+        id: meta
+        shell: pwsh
+        env:
+          VERSION_OVERRIDE: ${{ inputs.version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = ''
+          if ($env:VERSION_OVERRIDE) {
+            $version = $env:VERSION_OVERRIDE.Trim().TrimStart('v')
+          } elseif ($env:GITHUB_REF -like 'refs/tags/v*') {
+            $version = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            $inPkg = $false
+            foreach ($line in Get-Content -LiteralPath 'Cargo.toml') {
+              if ($line -match '^\s*\[') {
+                $inPkg = ($line.Trim() -eq '[workspace.package]')
+                continue
+              }
+              if ($inPkg -and $line -match '^\s*version\s*=\s*"([^"]+)"') {
+                $version = $Matches[1]
+                break
+              }
+            }
+          }
+          if (-not $version) {
+            throw 'Unable to resolve release version from input, tag, or Cargo.toml'
+          }
+          $tag = if ($env:GITHUB_REF -like 'refs/tags/*') { $env:GITHUB_REF_NAME } else { "v$version" }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          Write-Host "Resolved FigStrike version=$version tag=$tag commit=$env:GITHUB_SHA"
+
+      - name: Build FigStrike desktop and CLI (x86_64-pc-windows-msvc)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $env:FIGCRAFT_BUILD_CHANNEL = 'stable'
+          $env:FIGCRAFT_REQUIRE_WINRES = '1'
+          $env:FIGCRAFT_BUILD_SHA = $env:GITHUB_SHA
+          $env:CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = '-C target-feature=+crt-static'
+          cargo build --release --locked -p figcraft -p figcraft-cli --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) {
+            throw "cargo build failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Verify PE headers, branding metadata, and CLI smoke test
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          & .\packaging\windows\check-icons.ps1
+
+          function Get-PeHeader([string] $Path) {
+            $bytes = [System.IO.File]::ReadAllBytes($Path)
+            $pe = [BitConverter]::ToInt32($bytes, 0x3C)
+            return @{
+              Machine   = [BitConverter]::ToUInt16($bytes, $pe + 4)
+              Subsystem = [BitConverter]::ToUInt16($bytes, $pe + 0x5C)
+            }
+          }
+
+          $binDir = 'target\x86_64-pc-windows-msvc\release'
+          $guiExe = Join-Path $binDir 'figcraft.exe'
+          $cliExe = Join-Path $binDir 'figcraft-cli.exe'
+
+          foreach ($spec in @(@($guiExe, 0x8664, 2), @($cliExe, 0x8664, 3))) {
+            $path = $spec[0]
+            if (-not (Test-Path -LiteralPath $path)) {
+              throw "Expected binary missing: $path"
+            }
+            $hdr = Get-PeHeader $path
+            if ($hdr.Machine -ne $spec[1]) {
+              throw "$path machine mismatch: got 0x$('{0:X}' -f $hdr.Machine), expected 0x$('{0:X}' -f $spec[1])"
+            }
+            if ($hdr.Subsystem -ne $spec[2]) {
+              throw "$path subsystem mismatch: got $($hdr.Subsystem), expected $($spec[2])"
+            }
+            Write-Host "Verified PE header: $path (x64, subsystem=$($hdr.Subsystem))"
+          }
+
+          $productName = (Get-Item -LiteralPath $guiExe).VersionInfo.ProductName
+          if ($productName -ne 'FigStrike') {
+            throw "Unexpected PE ProductName on figcraft.exe: '$productName' (expected 'FigStrike')"
+          }
+          Write-Host "Verified PE ProductName: $productName"
+
+          & $cliExe --version | Out-Host
+          if ($LASTEXITCODE -ne 0) {
+            throw "figcraft-cli.exe --version failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Package FigStrike-windows-x64.zip and build-manifest.json
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ steps.meta.outputs.version }}
+          RELEASE_TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $binDir = 'target\x86_64-pc-windows-msvc\release'
+          $distDir = 'dist'
+          $stageDir = Join-Path $distDir 'staging\FigStrike'
+
+          Remove-Item -Recurse -Force $distDir -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+
+          Copy-Item -LiteralPath (Join-Path $binDir 'figcraft.exe') -Destination $stageDir
+          Copy-Item -LiteralPath (Join-Path $binDir 'figcraft-cli.exe') -Destination $stageDir
+          # Portable marker keeps user settings/recovery/plugins in config\ beside the executable.
+          New-Item -ItemType File -Force -Path (Join-Path $stageDir 'portable') | Out-Null
+
+          foreach ($doc in @('README.md', 'PROJECT.md', 'LICENSE-MIT', 'LICENSE-APACHE', 'NOTICE', 'ATTRIBUTION.md', 'strike-app.json')) {
+            if (Test-Path -LiteralPath $doc) {
+              Copy-Item -LiteralPath $doc -Destination $stageDir
+            }
+          }
+
+          $archiveName = 'FigStrike-windows-x64.zip'
+          $archivePath = Join-Path $distDir $archiveName
+          Compress-Archive -Path (Join-Path $stageDir '*') -DestinationPath $archivePath -Force
+
+          $zipHash = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $guiHash = (Get-FileHash -LiteralPath (Join-Path $stageDir 'figcraft.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+          $cliHash = (Get-FileHash -LiteralPath (Join-Path $stageDir 'figcraft-cli.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+          $zipSize = (Get-Item -LiteralPath $archivePath).Length
+
+          $manifest = [ordered]@{
+            id              = 'figstrike'
+            name            = 'FigStrike'
+            repo            = 'Gerbzz/FigStrike'
+            version         = $env:RELEASE_VERSION
+            tag             = $env:RELEASE_TAG
+            commit          = $env:GITHUB_SHA
+            target          = 'x86_64-pc-windows-msvc'
+            built_at_utc    = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')
+            binary_name     = 'figcraft.exe'
+            cli_binary_name = 'figcraft-cli.exe'
+            archive_name    = $archiveName
+            archive_sha256  = $zipHash
+            archive_bytes   = $zipSize
+            checksums       = [ordered]@{
+              $archiveName       = $zipHash
+              'figcraft.exe'     = $guiHash
+              'figcraft-cli.exe' = $cliHash
+            }
+          }
+
+          $manifestPath = Join-Path $distDir 'build-manifest.json'
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $manifestPath -Encoding utf8
+
+          $sumsPath = Join-Path $distDir 'SHA256SUMS.txt'
+          @(
+            "$zipHash  $archiveName"
+            "$guiHash  figcraft.exe"
+            "$cliHash  figcraft-cli.exe"
+          ) | Set-Content -LiteralPath $sumsPath -Encoding utf8
+
+          Get-Item $archivePath, $manifestPath, $sumsPath | Format-Table Name, Length
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FigStrike-windows-x64
+          if-no-files-found: error
+          path: |
+            dist/FigStrike-windows-x64.zip
+            dist/build-manifest.json
+            dist/SHA256SUMS.txt
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/FigStrike-windows-x64.zip
+            dist/build-manifest.json
+            dist/SHA256SUMS.txt
