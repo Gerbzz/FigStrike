@@ -2,11 +2,11 @@
   "app": "FigStrike",
   "created_utc": "2026-10-23",
   "source": "Original SVG artwork created for this application at the user's request.",
-  "method": "Original manually authored SVG paths/polygons; geometry-only, two solid colors; no gradients, shadows, text, animal, embedded bitmap, stock artwork, or external references.",
+  "method": "Approved v2 Instant-Recognition PWDS Strike 512x512 transparent-corner PNG and 7-size Windows ICO; paired SVG vector retained.",
   "description": "An editable interface panel over an offset frame, with a transparent cursor cutout; not a Figma-derived mark.",
   "renderer": "Inkscape 1.4 (e7c3feb100, 2024-10-09), native SVG export at 1024 x 1024 pixels, transparent background opacity 0; no raster image editing.",
   "license": "MIT OR Apache-2.0",
-  "scope": "Product artwork in the README. Existing publisher marks, screenshots, runtime artwork, and packaged icons remain unchanged.",
+  "scope": "README product mark, runtime window/sidebar icons, and Windows executable icon resource. PWDS publisher mark unchanged.",
   "assets": {
     "svg": {
       "path": "assets/branding/FigStrike-logo.svg",
@@ -15,14 +15,48 @@
     },
     "png": {
       "path": "assets/branding/FigStrike-logo.png",
-      "sha256": "c6d5a5303bd3a45486098c0d2370373efb66a7d89aed6303047e830f78c1485d",
-      "git_blob_sha": "3e21971e70d878e9ca52d38739d2e09c89f96bed",
+      "sha256": "246f1dcd1a3afde689ae6ed03ea3894f87507d847496d69f0ef8b1833774de75",
+      "git_blob_sha": "5d206340f0b818feb9dd471909af35d5bcf2fffc",
       "dimensions": [
-        1024,
-        1024
+        512,
+        512
       ],
       "mode": "RGBA",
-      "decoded_rgba_sha256": "b92d856e5662e0350e5dbdcce30ab7864ff1e8db7f36128fe959458f65111754"
+      "decoded_rgba_sha256": "0a5ac5c5e4d1068d25af50d2955c329444e7e608f58ecab5d5ee5e764a970d15"
+    },
+    "ico": {
+      "path": "assets/branding/FigStrike.ico",
+      "sha256": "2cfa373938b411062d0ab26d0573d1d49d24e43098f8baeede9d1ad3b3c6b3f3",
+      "git_blob_sha": "e8943f61c081ad61e99e53e88ec69644d655d15b",
+      "bytes": 147541,
+      "sizes": [
+        16,
+        24,
+        32,
+        48,
+        64,
+        128,
+        256
+      ]
+    },
+    "icon_256": {
+      "path": "assets/branding/FigStrike-icon-256.png",
+      "sha256": "2c4db2614bae42155d92f40e091c6dc6cac77363057e249ef6521da69e30bb6a",
+      "git_blob_sha": "dc21eba61da41bfe229dd160efdf121e64bc3fe0",
+      "dimensions": [
+        256,
+        256
+      ]
+    },
+    "icon_128": {
+      "path": "assets/branding/FigStrike-icon-128.png",
+      "sha256": "847d60a48134cd77781f3c4412b888a1d6db7a93a44ef0904f3e0fb077aa2699",
+      "git_blob_sha": "209113c55a85e8a01a922afad9e3f14f1f3dc121",
+      "dimensions": [
+        128,
+        128
+      ]
     }
-  }
+  },
+  "updated_utc": "2026-12-26"
 }
