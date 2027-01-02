@@ -139,10 +139,18 @@ fn the_accent_preference_recolours_both_themes_on_the_next_frame() {
         assert_eq!(blue.accent, crate::theme::accent_color("#0D99FF"));
         assert_ne!(blue.accent_strong, builtin.accent_strong, "outlines and handles follow the accent");
         assert_ne!(blue.focus, builtin.focus, "the focus ring follows it");
-        assert_ne!(ctx.global_style().visuals.selection.bg_fill, builtin.accent.gamma_multiply(0.3), "so does the text selection");
+        let selection = ctx.global_style().visuals.selection;
+        assert_eq!(selection.stroke.color, blue.accent_text, "selected text follows the chosen accent");
+        assert_ne!(selection.stroke.color, builtin.accent_text);
+        assert_eq!(selection.bg_fill, blue.text_selection);
+        if blue.dark {
+            assert_eq!(selection.bg_fill, egui::Color32::from_gray(0x33), "the highlight stays neutral");
+        } else {
+            assert_ne!(selection.bg_fill, builtin.text_selection, "the light theme tints the highlight");
+        }
         app.session.execute("pref.accentColor", &json!({"color": "default"})).unwrap();
         frame(&ctx, &mut app, Some(os));
-        assert_eq!(Tokens::get(&ctx), builtin, "back to the built-in green");
+        assert_eq!(Tokens::get(&ctx), builtin, "back to Strike Orange");
     }
 }
 

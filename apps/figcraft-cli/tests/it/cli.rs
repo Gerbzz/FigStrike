@@ -8,7 +8,7 @@ fn bin() -> Command {
     // The ArtCraft Launcher's agents switch on this machine must not change what `mcp` does here,
     // nor agents allowed in this machine's FigCraft settings (set but empty: no settings folder).
     command.env("CRAFT_FLAGS", "-AI-MCP");
-    command.env("FIGCRAFT_CONFIG_DIR", "");
+    command.env("FIGSTRIKE_CONFIG_DIR", "");
     command
 }
 
@@ -322,7 +322,7 @@ fn mcp_takes_the_window_route_once_agents_are_allowed_in_the_app() {
     let (read, write) = (d.join("in"), d.join("out"));
     let serve = |d: &std::path::Path, roots: bool| {
         let mut command = bin();
-        command.env("FIGCRAFT_CONFIG_DIR", d).args(["mcp", "--when-closed", "error"]);
+        command.env("FIGSTRIKE_CONFIG_DIR", d).args(["mcp", "--when-closed", "error"]);
         if roots {
             command.arg("--automation-read-root").arg(&read).arg("--automation-write-root").arg(&write);
         }
@@ -342,7 +342,7 @@ fn mcp_takes_the_window_route_once_agents_are_allowed_in_the_app() {
     let window_route = |out: &std::process::Output| {
         let stderr = String::from_utf8_lossy(&out.stderr).into_owned();
         assert!(out.status.success(), "{stderr}");
-        stderr.contains("open FigCraft window")
+        stderr.contains("open FigStrike window")
     };
     assert!(!window_route(&serve(&d, true)), "nothing allowed: a headless session");
     std::fs::write(d.join("state.json"), r#"{"prefs":{"agents":{"controlPort":7979}}}"#).unwrap();

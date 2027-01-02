@@ -1,5 +1,5 @@
 //! Preferences ▸ Accent color (#1776), used the way a person does: a preset picked by its name, a
-//! hex colour typed in the field, something that isn't a colour refused, and Green back to the
+//! hex colour typed in the field, something that isn't a colour refused, and Orange back to the
 //! default.
 
 use egui::{Event, Key, Modifiers, Shape};
@@ -163,8 +163,8 @@ fn the_accent_controls_fit_the_preferences_width() {
 fn the_accent_is_picked_typed_refused_and_reset_in_preferences() {
     let (mut h, _) = Harness::new();
     let shapes = preferences(&mut h);
-    assert!(accent(&h).is_empty(), "the built-in green to start with");
-    assert!(texts(&shapes).iter().any(|(t, _, _)| t == figcraft_engine::DEFAULT_ACCENT), "the field shows the green in force");
+    assert!(accent(&h).is_empty(), "Strike Orange to start with");
+    assert!(texts(&shapes).iter().any(|(t, _, _)| t == figcraft_engine::DEFAULT_ACCENT), "the field shows the default accent");
 
     // A preset by its name.
     h.click(text_center(&shapes, "Blue"));
@@ -181,11 +181,11 @@ fn the_accent_is_picked_typed_refused_and_reset_in_preferences() {
     assert_eq!(accent(&h), "#C0FFEE", "what isn't a colour changes nothing");
     assert!(texts(&shapes).iter().any(|(t, _, _)| t == "#C0FFEE"), "the field shows the accent in force");
 
-    // Green: back to the default, which nothing is saved for (once the refusal's note, shown over
+    // Orange: back to the default, which nothing is saved for (once the refusal's note, shown over
     // the bottom of the window, is gone).
     h.skip(crate::clock::TOAST_SECS + 1.0);
     let shapes = h.frames(3);
-    h.click(text_center(&shapes, "Green"));
+    h.click(text_center(&shapes, "Orange"));
     h.frames(3);
     assert!(accent(&h).is_empty(), "the default is not saved");
     assert_eq!(crate::theme::Tokens::get(&h.ctx).accent, crate::theme::BRAND);
@@ -204,4 +204,18 @@ fn a_preset_clicked_while_the_hex_field_is_being_edited_wins() {
     h.frame(vec![Event::PointerMoved(p), button(true), button(false)]);
     h.frames(3);
     assert_eq!(accent(&h), "#9747FF", "the clicked preset, not the half-typed hex");
+}
+
+#[test]
+fn the_open_share_popover_keeps_the_button_pressed() {
+    let (mut h, _) = Harness::new();
+    h.app.session.execute("view.themeDark", &serde_json::json!({})).unwrap();
+    let at = text_center(&h.frames(3), "Share");
+    h.click(at);
+    let shapes = h.frames(3);
+    let t = crate::theme::Tokens::get(&h.ctx);
+    assert!(texts(&shapes).iter().any(|(text, _, _)| text == "Share this file"));
+    assert!(shapes.iter().any(|s| matches!(s, Shape::Rect(r) if r.rect.contains(at) && r.fill == t.accent_pressed)));
+    assert_eq!(text_ink(&shapes, "Share"), egui::Color32::BLACK);
+    assert!(crate::theme::ratio(text_ink(&shapes, "Share"), t.accent_pressed) >= 4.5);
 }

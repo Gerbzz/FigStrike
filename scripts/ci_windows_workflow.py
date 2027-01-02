@@ -7,6 +7,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import tomllib
 from xml.etree import ElementTree
 
 from pypdf import PdfReader
@@ -32,7 +33,8 @@ def png(path: Path) -> tuple[int, int]:
     return struct.unpack(">II", data[16:24])
 
 
-assert run("--version").startswith("FigStrike ")
+version = tomllib.loads(Path("Cargo.toml").read_text(encoding="utf-8"))["workspace"]["package"]["version"]
+assert run("--version").strip() == f"figcraft-cli {version}"
 source = OUT / "created.figcraft"
 commands = run("run", ".github/figstrike-smoke.json", "--out", str(source))
 steps = [json.loads(line) for line in commands.splitlines()]
@@ -60,7 +62,7 @@ run("export", "examples/ridgeline-app.figcraft", "-o", str(OUT / "ridgeline.png"
 assert all(side >= 500 for side in png(OUT / "ridgeline.png"))
 
 report = {
-    "platform": "windows-2025",
+    "platform": sys.platform,
     "created_nodes": info["nodes"],
     "created_pages": len(info["pages"]),
     "export_bytes": exported,

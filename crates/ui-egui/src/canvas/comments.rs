@@ -394,7 +394,7 @@ fn paint_cluster(painter: &egui::Painter, at: Pos2, n: usize, hot: bool) {
     painter.rect_filled(r, BUBBLE, if hot { crate::theme::accent_fill(&t, page) } else { Color32::WHITE });
     painter.rect_stroke(r, BUBBLE, edge, StrokeKind::Inside);
     let inner = r.shrink(3.0);
-    painter.rect_filled(inner, CornerRadius::same(11), Color32::from_gray(44));
+    painter.rect_filled(inner, CornerRadius::same(11), t.menu);
     painter.text(inner.center(), Align2::CENTER_CENTER, n.to_string(), semibold(11.0), Color32::WHITE);
 }
 

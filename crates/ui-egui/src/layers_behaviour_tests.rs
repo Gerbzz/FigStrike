@@ -423,14 +423,9 @@ fn pages_search_filters_page_names_case_insensitively() {
     assert!(!text.iter().any(|(label, _, _)| label == "Library"), "nonmatching pages are filtered out");
 
     // Search leaves only Components; the active page starts as Library.
-    for y in (150..400).step_by(4) {
-        let p = Pos2::new(150.0, y as f32);
-        u.button(p, true);
-        u.button(p, false);
-        if u.app.session.page().unwrap() == components {
-            break;
-        }
-    }
+    let p = crate::panel_width_tests::control(&mut u, egui::accesskit::Role::ListBoxOption, "Components").expect("filtered page row");
+    u.button(p, true);
+    u.button(p, false);
     assert_eq!(u.app.session.page().unwrap(), components, "matching is case-insensitive and opens the named page");
 }
 

@@ -92,8 +92,11 @@ fn make_sticky(doc: &mut Document, parent: NodeId, at: (f64, f64), text: &str, c
 }
 
 pub(super) fn sticky_cmd(s: &mut Session, p: &Value) -> Result<Value> {
-    let cmd = "board.sticky";
-    require(s, cmd)?;
+    require(s, "board.sticky")?;
+    place_sticky("board.sticky", s, p)
+}
+
+pub(super) fn place_sticky(cmd: &str, s: &mut Session, p: &Value) -> Result<Value> {
     let color = color_param(cmd, p)?.unwrap_or(s.tool.board.sticky);
     let author = match get(p, "author") {
         Some(Value::String(a)) => a.trim().chars().filter(|c| !c.is_control()).take(64).collect(),

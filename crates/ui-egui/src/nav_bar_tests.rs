@@ -189,3 +189,76 @@ fn hide_ui_and_minimize_take_the_bar_and_its_edge() {
     u.frame(vec![]);
     assert!(!out(&u), "minimizing takes it away");
 }
+
+/// Follow the same named controls as a keyboard or screen-reader user.
+fn activate(u: &mut Ui, role: Role, label: &str) {
+    let p = control(u, role, label).unwrap_or_else(|| panic!("missing {role:?} {label}"));
+    point(u, p);
+    click(u, p);
+}
+
+#[test]
+fn the_file_menu_and_disclosures_reopen_the_requested_panel() {
+    for mirrored in [false, true] {
+        let mut u = ui_with(session(false), mirrored);
+        activate(&mut u, Role::Button, "Pages");
+        assert!(!u.app.ui.pages_open);
+        activate(&mut u, Role::Button, "Layers");
+        assert!(!u.app.ui.layers_open);
+        activate(&mut u, Role::Button, "File");
+        activate(&mut u, Role::MenuItem, "Show version history");
+        assert!(u.app.ui.versions.open);
+        u.app.run("view.layers", json!({}));
+        assert!(!u.app.ui.versions.open && u.app.ui.layers_open);
+        assert_eq!(u.app.ui.left_tab, LeftTab::File);
+        activate(&mut u, Role::Button, "Pages");
+        assert!(u.app.ui.pages_open);
+    }
+}
+
+#[test]
+#[cfg(not(target_arch = "wasm32"))]
+fn tools_reaches_the_icon_library_and_the_plugin_manager() {
+    let mut u = ui(false);
+    activate(&mut u, Role::Tab, "Tools");
+    assert_eq!(u.app.ui.left_tab, LeftTab::Tools);
+    assert!(control(&mut u, Role::Button, "Run last plugin").is_none());
+    activate(&mut u, Role::Button, "Icons");
+    assert_eq!(u.app.ui.left_tab, LeftTab::Icons);
+    activate(&mut u, Role::Button, "Tools");
+    activate(&mut u, Role::Button, "Manage plugins…");
+    assert!(u.app.ui.plugins_window);
+}
+
+#[test]
+fn toolbar_flyouts_place_images_and_choose_annotations() {
+    #[derive(Default, Clone)]
+    struct Picker(Arc<Mutex<Vec<String>>>);
+    impl Services for Picker {
+        fn pick_open(&mut self, title: &str, exts: &[&str]) -> crate::DialogFuture {
+            assert!(exts.contains(&"png") && exts.contains(&"jpg") && !exts.contains(&"fig"));
+            self.0.lock().unwrap().push(title.to_string());
+            Box::pin(std::future::ready(None))
+        }
+    }
+    let mut u = ui(false);
+    let picker = Picker::default();
+    u.app.services = Box::new(picker.clone());
+    let before = u.app.session.tool.tool;
+    activate(&mut u, Role::Button, "Shape tools");
+    activate(&mut u, Role::MenuItem, "Place image");
+    assert_eq!(*picker.0.lock().unwrap(), ["Place image"]);
+    assert_eq!(u.app.session.tool.tool, before);
+    assert!(u.app.ui.tool_flyout.is_none());
+    activate(&mut u, Role::Tab, "Prototype");
+    assert_eq!(u.app.ui.right_tab, crate::RightTab::Prototype);
+    activate(&mut u, Role::Tab, "Design");
+    assert_eq!(u.app.ui.right_tab, crate::RightTab::Design);
+    activate(&mut u, Role::Button, "Comments");
+    activate(&mut u, Role::MenuItemCheckBox, "Sticky note");
+    assert_eq!(u.app.session.tool.tool.id(), "stickyNote");
+    activate(&mut u, Role::Button, "Comments");
+    activate(&mut u, Role::MenuItemCheckBox, "Annotation");
+    assert_eq!(u.app.session.tool.tool.id(), "annotation");
+    assert!(u.app.ui.tool_flyout.is_none());
+}

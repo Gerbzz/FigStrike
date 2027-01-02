@@ -1,7 +1,7 @@
 //! `figcraft-cli mcp` while the person lets agents use FigCraft (#2740, #2963): without the suite's
 //! `AI-MCP` flag their own choice in FigCraft's Preferences › AI agents (*Let AI agents use this
 //! window*), with it the ArtCraft Launcher's agents switch ([`allowed`]). Each tool call
-//! goes to the open FigCraft window, found through the connection file it publishes and signed in
+//! goes to the open FigStrike window, found through the connection file it publishes and signed in
 //! with the challenge handshake, and otherwise follows *When FigCraft is closed* (start it, a
 //! session without a window, or an error; [`craft_control::agents::Live`] decides, before every
 //! call). The MCP client's configuration holds no port and no token, and the app may start, quit or
@@ -31,7 +31,7 @@ const APP_NAME: &str = "FigStrike";
 const SETTINGS_ID: &str = "FigStrike";
 
 /// The stable app's settings folder, resolved as the app does (`apps/figcraft/src/services.rs`):
-/// `FIGCRAFT_CONFIG_DIR`, a `portable` marker beside the executable, else `FigCraft` in the
+/// `FIGSTRIKE_CONFIG_DIR`, a `portable` marker beside the executable, else `FigCraft` in the
 /// platform folder. A Nightly keeps its own profile and never accepts agents.
 pub fn settings_dir() -> Option<PathBuf> {
     use craft_settings::{Location, Portable, Rule};
@@ -167,11 +167,11 @@ fn checks_within(a: &mut Attached) -> Result<(), String> {
 
 /// Both discovery and ordinary calls must sign in and enforce the same automation roots.
 fn attach(w: &Window, roots: &Roots, timeout: Option<std::time::Duration>) -> Result<Attached, String> {
-    let mut a = Attached::signed_in(&w.addr(), w.token.clone()).map_err(|e| format!("can't reach the FigCraft window at {}: {e}", w.addr()))?;
+    let mut a = Attached::signed_in(&w.addr(), w.token.clone()).map_err(|e| format!("can't reach the FigStrike window at {}: {e}", w.addr()))?;
     checks_within(&mut a)?;
     let a = a.within(roots);
     match timeout {
-        Some(t) => a.with_timeout(t).map_err(|e| format!("can't reach the FigCraft window at {}: {e}", w.addr())),
+        Some(t) => a.with_timeout(t).map_err(|e| format!("can't reach the FigStrike window at {}: {e}", w.addr())),
         None => Ok(a),
     }
 }
@@ -258,7 +258,7 @@ impl Backend for LiveBackend {
     /// On the route the last call took, as it is: asking that app about its own work (#3926) neither
     /// looks for another window nor launches one, which could outlast `wait`.
     fn call_within(&mut self, method: &str, params: Value, wait: std::time::Duration) -> Result<Value, String> {
-        let route = self.live.current().ok_or("no FigCraft window or headless session is in use")?;
+        let route = self.live.current().ok_or("no FigStrike window or headless session is in use")?;
         let p = params.clone();
         Self::on(route, |w| w.call_within(method, params, wait), |h| h.call_within(method, p, wait))
     }
@@ -268,7 +268,7 @@ impl Backend for LiveBackend {
     }
 
     fn describe(&self) -> String {
-        "the open FigCraft window while agents may use it, otherwise headless".into()
+        "the open FigStrike window while agents may use it, otherwise headless".into()
     }
 
     fn render_png(&mut self, ids: &[u64], scale: f64) -> Result<Vec<u8>, String> {

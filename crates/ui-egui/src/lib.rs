@@ -15,7 +15,7 @@ pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
     former_ids: &[],
     former_names: &[],
     icon_png: Some(include_bytes!("../../../assets/branding/FigStrike-icon-128.png")),
-    accent: Some([0x02, 0xda, 0x96]),
+    accent: Some(theme::STRIKE_ORANGE),
     developer: "PWDS",
     bundle_id_override: Some("com.pwds.figstrike"),
 };
@@ -746,6 +746,7 @@ pub struct UiState {
     pub motion_right_width: Option<f32>,
     pub left_tab: LeftTab,
     pub pages_open: bool,
+    pub layers_open: bool,
     /// Pages panel search: open, and the case-insensitive name filter.
     pub page_search: bool,
     pub page_filter: String,
@@ -1055,6 +1056,7 @@ impl Default for UiState {
             motion_right_width: None,
             left_tab: LeftTab::File,
             pages_open: true,
+            layers_open: true,
             page_search: false,
             page_filter: String::new(),
             pages_height: None,

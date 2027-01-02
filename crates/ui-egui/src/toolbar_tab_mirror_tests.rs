@@ -153,7 +153,10 @@ fn design_file(mirrored: bool) -> Ui {
 fn the_toolbar_runs_from_the_right_when_mirrored() {
     for mirrored in [false, true] {
         let mut u = design_file(mirrored);
-        let xs = tool_xs(&mut u, &["Move", "Move tools", "Frame", "Rectangle", "Pen", "Text", "Comment", "Actions", "Draw", "Design", "Inspect"]);
+        let xs = tool_xs(
+            &mut u,
+            &["Move", "Move tools", "Frame", "Rectangle", "Pen", "Text", "Comment", "Comments", "Actions", "Draw", "Design", "Animation", "Inspect"],
+        );
         let reads_on = |a: f32, b: f32| if mirrored { a > b } else { a < b };
         assert!(xs.windows(2).all(|w| reads_on(w[0], w[1])), "mirrored: {mirrored}, the toolbar at {xs:?}");
         // The pill stays centred under the canvas: only the order of its items flips.
@@ -174,7 +177,7 @@ fn the_toolbar_reaches_over_the_sidebars() {
         u.frame(vec![]);
         let (bar, canvas) = (crate::toolbar::bar_width(&u.app), u.app.canvas.rect);
         assert!(!u.app.ui.narrow && bar > canvas.width() && bar < u.screen.x, "a {bar} toolbar over a {canvas:?} canvas");
-        let labels = ["Move", "Frame", "Rectangle", "Pen", "Text", "Comment", "Actions", "Draw", "Design", "Inspect"];
+        let labels = ["Move", "Frame", "Rectangle", "Pen", "Text", "Comment", "Comments", "Actions", "Draw", "Design", "Animation", "Inspect"];
         let xs = tool_xs(&mut u, &labels);
         let (first, last) = (xs.iter().copied().fold(f32::MAX, f32::min), xs.iter().copied().fold(f32::MIN, f32::max));
         assert!(first < canvas.min.x && last > canvas.max.x, "mirrored: {mirrored}, tools {first}..{last} over the sidebars of {canvas:?}");

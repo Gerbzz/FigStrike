@@ -526,6 +526,8 @@ impl FigApp {
                         LeftTab::Assets => i18n::tr("Assets"),
                         LeftTab::Plugins => i18n::tr("Plugins"),
                         LeftTab::Agent => i18n::tr("Agent"),
+                        #[cfg(not(target_arch = "wasm32"))]
+                        LeftTab::Tools => i18n::tr("Tools"),
                         LeftTab::Icons => i18n::tr("Icons"),
                         LeftTab::Shapes => i18n::tr("More shapes"),
                     };

@@ -27,6 +27,8 @@ pub(crate) use clipboard::paste_from_menu;
 use clipboard::text_layers_text;
 pub(crate) use clipboard::{paste_mind_image, paste_mind_list, paste_mind_topics};
 use palette::palette;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) use palette::tools_panel;
 #[cfg(test)]
 pub(crate) use palette::{ActionRow, ShortcutAction, command_sections, palette_sections, recent_row, run_action, shortcut_action};
 pub use palette::{PaletteTab, set_palette, toggle_palette};
@@ -244,6 +246,7 @@ pub fn invoke(app: &mut FigApp, id: &str) {
         "file.rename" => {
             app.ui.left_tab = crate::LeftTab::File;
             app.ui.open_left_panel();
+            app.ui.versions = Default::default();
             app.ui.rename_file = true;
         }
         "text.link" => app.ui.menu_input = Some(crate::dialogs::MenuInput::Link(String::new())),
@@ -617,7 +620,10 @@ fn menu_level(app: &mut FigApp, ui: &mut Ui, prefix: &str) -> bool {
                 continue;
             }
             // One window in the browser.
-            let enabled = available(m.id) && !hosted_refuses(app, m.id) && !(m.id == "window.new" && ui.ctx().embed_viewports());
+            let enabled = available(m.id)
+                && !hosted_refuses(app, m.id)
+                && (m.id != "window.new" || !ui.ctx().embed_viewports())
+                && (m.id != "plugins.runLast" || app.session.plugins.last.is_some());
             let checked = figcraft_engine::cmd::view::checked(&app.session, m.id).unwrap_or(false);
             let (hit, highlighted) =
                 item_row(ui, &i18n::menu_item(m.id, m.label), crate::shortcuts::shortcut(m.id).unwrap_or(""), enabled, checked, &t);
@@ -744,22 +750,27 @@ pub fn popups(app: &mut FigApp, ctx: &egui::Context) {
                 menu_frame(ui, &t, At { root: main_menu_id(), path: String::new() }, false, |ui| {
                     // Quick actions search row.
                     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 30.0), Sense::click());
-                    plain_row_hover(ui, &resp);
+                    let highlighted = plain_row_hover(ui, &resp);
                     a11y::menu_item(&resp, tr("Actions…"), crate::shortcuts::shortcut("app.actions").unwrap_or(""), None);
-                    ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(5), Color32::from_white_alpha(18));
-                    icons::paint(
-                        ui.painter(),
-                        Rect::from_center_size(pos2(r.min.x + 16.0, r.center().y), vec2(14.0, 14.0)),
-                        Icon::Search,
-                        t.menu_dim,
-                    );
-                    ui.painter().text(pos2(r.min.x + 32.0, r.center().y), Align2::LEFT_CENTER, tr("Actions…"), regular(12.0), t.menu_dim);
+                    let menu = Tokens::dark();
+                    let pressed = resp.is_pointer_button_down_on();
+                    let fill = if pressed {
+                        menu.pressed
+                    } else if highlighted {
+                        menu.hover
+                    } else {
+                        menu.panel
+                    };
+                    let ink = if highlighted || pressed { t.menu_text } else { t.menu_dim };
+                    ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(5), fill);
+                    icons::paint(ui.painter(), Rect::from_center_size(pos2(r.min.x + 16.0, r.center().y), vec2(14.0, 14.0)), Icon::Search, ink);
+                    ui.painter().text(pos2(r.min.x + 32.0, r.center().y), Align2::LEFT_CENTER, tr("Actions…"), regular(12.0), ink);
                     ui.painter().text(
                         pos2(r.max.x - 10.0, r.center().y),
                         Align2::RIGHT_CENTER,
                         pretty_shortcut(crate::shortcuts::shortcut("app.actions").unwrap_or("")),
                         regular(12.0),
-                        t.menu_dim,
+                        ink,
                     );
                     if resp.clicked() {
                         set_palette(&mut app.ui, true);

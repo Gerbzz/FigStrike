@@ -285,7 +285,12 @@ impl FigApp {
                     self.save_prefs();
                 }
                 "focus.region" => self.ui.nav.step(r.data.get("step").and_then(Value::as_i64).unwrap_or(1).clamp(-4, 4) as i32),
-                "panel.layers" => self.ui.left_tab = LeftTab::File,
+                "panel.layers" => {
+                    self.ui.left_tab = LeftTab::File;
+                    self.ui.layers_open = true;
+                    self.ui.versions = Default::default();
+                    self.ui.open_left_panel();
+                }
                 "panel.assets" => {
                     self.ui.left_tab = LeftTab::Assets;
                     self.ui.open_left_panel();

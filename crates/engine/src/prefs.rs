@@ -22,15 +22,14 @@ fn read_ui_scale<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<
     Ok(Value::deserialize(d)?.as_f64().and_then(clamp_ui_scale).unwrap_or(1.0))
 }
 
-/// The interface's built-in accent: FigCraft's green.
-pub const DEFAULT_ACCENT: &str = "#02DA96";
+/// PWDS Strike Orange, shared by both interface themes.
+pub const DEFAULT_ACCENT: &str = "#F97316";
 
-/// The accent colours Preferences offers, by name (`pref.accentColor` takes the names too). Green
-/// is the built-in one.
-pub const ACCENT_PRESETS: [(&str, &str); 4] = [("green", DEFAULT_ACCENT), ("blue", "#0D99FF"), ("purple", "#9747FF"), ("orange", "#FF7A00")];
+/// The accent colours Preferences offers, by name (`pref.accentColor` takes the names too).
+pub const ACCENT_PRESETS: [(&str, &str); 4] = [("orange", DEFAULT_ACCENT), ("green", "#02DA96"), ("blue", "#0D99FF"), ("purple", "#9747FF")];
 
 /// `color` as the accent the preferences keep: a preset's name (any case), or a hex colour as
-/// `#RGB` or `#RRGGBB` (the `#` optional), written `#RRGGBB` in capitals. The built-in green (by
+/// `#RGB` or `#RRGGBB` (the `#` optional), written `#RRGGBB` in capitals. The default orange (by
 /// name or value) and "default" are `""`. Anything else: `None`.
 pub fn parse_accent(color: &str) -> Option<String> {
     let color = color.trim();
@@ -61,7 +60,7 @@ fn read_tool_foreground<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::
     Ok(Value::deserialize(d)?.as_str().and_then(parse_tool_foreground).unwrap_or_default())
 }
 
-/// Reads the saved accent; anything that isn't a colour reads as the built-in green, so a settings
+/// Reads the saved accent; anything that isn't a colour reads as the default orange, so a settings
 /// file edited by hand never costs the other preferences.
 fn read_accent<'de, D: serde::Deserializer<'de>>(d: D) -> std::result::Result<String, D::Error> {
     Ok(Value::deserialize(d)?.as_str().and_then(parse_accent).unwrap_or_default())
@@ -102,7 +101,7 @@ pub struct Prefs {
     /// "system" by default; an explicit "light" or "dark" choice stays saved.
     pub theme: String,
     /// The interface's accent colour (selection, focus, active tools, primary buttons) as
-    /// `#RRGGBB` (`pref.accentColor`); empty: the built-in green ([`DEFAULT_ACCENT`]). Anything
+    /// `#RRGGBB` (`pref.accentColor`); empty: the default orange ([`DEFAULT_ACCENT`]). Anything
     /// else in a settings file edited by hand reads as empty.
     #[serde(skip_serializing_if = "String::is_empty", deserialize_with = "read_accent")]
     pub accent: String,

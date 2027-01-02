@@ -1755,9 +1755,7 @@ pub fn icon_glyph_rect(button: Rect) -> Rect {
 pub fn icon_button_at(ui: &mut Ui, id: Id, rect: Rect, icon: Icon, tip: &str) -> bool {
     let t = Tokens::get(ui.ctx());
     let resp = ui.interact(rect, id, Sense::click()).tip(tip);
-    if resp.hovered() {
-        ui.painter().rect_filled(rect, CornerRadius::same(5), t.hover);
-    }
+    ui.painter().rect_filled(rect, CornerRadius::same(5), t.control_fill(&resp));
     icons::paint(ui.painter(), icon_glyph_rect(rect), icon, t.icon);
     resp.clicked()
 }
@@ -2074,7 +2072,7 @@ pub fn checkbox_tri(ui: &mut Ui, state: Option<bool>, label: &str) -> bool {
     let rtl = rtl(ui);
     let b = flip_rect(rtl, rect, Rect::from_min_size(pos2(rect.min.x, rect.center().y - 7.0), vec2(14.0, 14.0)));
     if state != Some(false) {
-        crate::theme::accent_box(ui.painter(), &t, b, CornerRadius::same(3), t.accent);
+        crate::theme::accent_box(ui.painter(), &t, b, CornerRadius::same(3), t.button_fill(&resp));
         icons::paint(ui.painter(), b.shrink(1.5), if state.is_some() { Icon::Check } else { Icon::Minus }, t.accent_on);
     } else {
         ui.painter().rect_stroke(b, CornerRadius::same(3), Stroke::new(1.0, t.border_strong), StrokeKind::Inside);
@@ -2092,7 +2090,7 @@ pub fn radio(ui: &mut Ui, on: bool, label: &str) -> bool {
     let rtl = rtl(ui);
     let c = pos2(flip_x(rtl, rect, rect.min.x + 7.0), rect.center().y);
     if on {
-        ui.painter().circle(c, 7.0, t.accent, Stroke::new(1.0, t.accent_edge));
+        ui.painter().circle(c, 7.0, t.button_fill(&resp), Stroke::new(1.0, t.accent_edge));
         ui.painter().circle_filled(c, 2.5, t.accent_on);
     } else {
         ui.painter().circle_stroke(c, 6.5, Stroke::new(1.0, if resp.hovered() { crate::theme::accent_over(&t, t.panel) } else { t.border_strong }));
@@ -2110,13 +2108,11 @@ pub fn button(ui: &mut Ui, label: &str, primary: bool, enabled: bool) -> Respons
     let sense = if enabled { Sense::click() } else { Sense::hover() };
     let (rect, resp) = ui.allocate_exact_size(vec2(galley.size().x + 24.0, FIELD_H), sense);
     a11y::button(&resp, label);
-    let (fill, text) = match (enabled, primary, resp.hovered()) {
-        (false, true, _) => (t.field, t.text_tertiary),
-        (false, false, _) => (Color32::TRANSPARENT, t.text_tertiary),
-        (true, true, false) => (t.accent, t.accent_on),
-        (true, true, true) => (t.accent_hover, t.accent_on),
-        (true, false, false) => (Color32::TRANSPARENT, t.text),
-        (true, false, true) => (t.hover, t.text),
+    let (fill, text) = match (enabled, primary) {
+        (false, true) => (t.field, t.text_tertiary),
+        (false, false) => (Color32::TRANSPARENT, t.text_tertiary),
+        (true, true) => (t.button_fill(&resp), t.accent_on),
+        (true, false) => (t.control_fill(&resp), t.text),
     };
     ui.painter().rect_filled(rect, CornerRadius::same(5), fill);
     if !primary {

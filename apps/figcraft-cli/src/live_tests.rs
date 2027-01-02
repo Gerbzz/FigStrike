@@ -18,7 +18,7 @@ fn folder(name: &str) -> PathBuf {
 const TOKEN: &str = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
 const OTHER: &str = "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210";
 
-/// A FigCraft window's agents channel: a connection signs in with `token` (the framework's
+/// A FigStrike window's agents channel: a connection signs in with `token` (the framework's
 /// handshake, as the app's `AgentLink` server takes it), then every request is answered with
 /// `{"from": "window", "method": …}`, while the roots the request carries hold `folder`, which the
 /// window confines its requests to, as the app's forwarder checks them; otherwise with its refusal.
@@ -228,7 +228,7 @@ fn a_window_that_doesnt_check_the_roots_gets_no_call() {
     publish(&dir, window_of(TOKEN, &dir, Probe::HangsUp, ran.clone()), TOKEN);
     let error = LiveBackend::new(options(&dir, true)).call("document.inspect", json!({})).unwrap_err();
     assert!(!error.contains("older than"), "{error}");
-    assert!(error.contains("can't reach the FigCraft window"), "{error}");
+    assert!(error.contains("can't reach the FigStrike window"), "{error}");
     assert!(ran.lock().unwrap().is_empty(), "the window ran {:?}", ran.lock().unwrap());
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -276,7 +276,7 @@ fn the_closed_app_choice_comes_from_the_saved_preferences() {
     saved("error");
     let mut backend = LiveBackend::new(options(&dir, true));
     let error = backend.call("engine.commands", json!({})).unwrap_err();
-    assert!(error.contains("FigCraft"), "says the app isn't open: {error}");
+    assert!(error.contains("FigStrike isn't running"), "says the app isn't open: {error}");
 
     // Set to headless: a session without a window in the agent folders Preferences name.
     // (The command's own folders would win: none given.)

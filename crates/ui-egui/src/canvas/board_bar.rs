@@ -546,7 +546,7 @@ fn shape_part(app: &mut FigApp, ui: &mut Ui, shape: BoardShape, at: Pos2, t: &To
                     ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
                 }
                 // The menu is the theme's popup (white in the light theme): the theme's icon
-                // colour, white only on the green highlight.
+                // colour, white only on the highlighted cell.
                 paint_choice(ui.painter(), r.shrink(6.0), &Mark::Shape(b), if lit { t.menu_text } else { t.icon });
                 if cell.clicked() {
                     app.run("board.setStyle", json!({"shape": b.id()}));

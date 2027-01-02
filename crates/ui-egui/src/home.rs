@@ -181,7 +181,7 @@ pub(crate) fn listed_as(ui: &mut Ui, t: &Tokens, id: Id, height: f32, row: &File
 pub fn show(app: &mut FigApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     dropped(app, ui.ctx());
-    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.panel)).show(ui, |ui| {
+    egui::CentralPanel::default().frame(egui::Frame::NONE.fill(t.bg)).show(ui, |ui| {
         let rect = ui.max_rect();
         let rtl = widgets::rtl(ui);
         let side = if rtl {
@@ -189,6 +189,7 @@ pub fn show(app: &mut FigApp, ui: &mut Ui) {
         } else {
             Rect::from_min_size(rect.min, vec2(SIDEBAR, rect.height()))
         };
+        ui.painter().rect_filled(side, CornerRadius::ZERO, t.panel);
         let border_x = if rtl { side.left() } else { side.right() };
         ui.painter().line_segment([pos2(border_x, side.top()), pos2(border_x, side.bottom())], Stroke::new(1.0, t.border));
         sidebar(app, ui, &t, side);
@@ -434,7 +435,7 @@ fn action_card(ui: &mut Ui, t: &Tokens, icon: Icon, title: &str, sub: &str) -> b
     // Laid out left to right, mirrored inside the card in a right-to-left window.
     let rtl = widgets::rtl(ui);
     let ir = widgets::flip_rect(rtl, r, Rect::from_min_size(pos2(r.min.x + 16.0, r.center().y - 16.0), vec2(32.0, 32.0)));
-    ui.painter().rect_filled(ir, CornerRadius::same(6), t.accent);
+    ui.painter().rect_filled(ir, CornerRadius::same(6), t.button_fill(&resp));
     icons::paint(ui.painter(), ir.shrink(8.0), icon, t.accent_on);
     let (x, start) = (widgets::flip_x(rtl, r, r.min.x + 60.0), widgets::start_align(rtl));
     ui.painter().text(pos2(x, r.center().y - 8.0), start, title_shown, semibold(12.0), t.text);

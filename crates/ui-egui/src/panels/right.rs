@@ -151,11 +151,11 @@ pub(crate) fn share_width(ui: &Ui) -> f32 {
 pub(crate) fn share_button(app: &mut FigApp, ui: &mut Ui, at: Rect) {
     let t = Tokens::get(ui.ctx());
     let resp = ui.interact(at, ui.scope_id().with("share"), Sense::click()).tip(tr("Share: live session, export"));
-    let fill = if resp.hovered() { t.accent_hover } else { t.accent };
+    // Popup::menu can open on pointer down and take the press from its anchor.
+    let fill = if a11y::menu_open(&resp) { t.accent_pressed } else { t.button_fill(&resp) };
     let ink = crate::theme::text_ink(t.tool_foreground, fill);
     let label = ui.painter().layout_no_wrap(tr("Share").to_string(), semibold(11.5), ink);
-    ui.painter().rect_filled(at, CornerRadius::same(6), fill);
-    ui.painter().rect_stroke(at, CornerRadius::same(6), egui::Stroke::new(1.0, t.accent_edge), egui::StrokeKind::Inside);
+    crate::theme::accent_box(ui.painter(), &t, at, CornerRadius::same(6), fill);
     ui.painter().galley(at.center() - label.size() / 2.0, label, ink);
     crate::live::share_popover(app, &resp);
 }
@@ -216,15 +216,14 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     ui.painter().line_segment([tabs.left_top(), tabs.right_top()], Stroke::new(1.0, t.border));
     let mut x = tabs.min.x + 8.0;
     for (tab, label) in [(RightTab::Design, tr("Design")), (RightTab::Prototype, tr("Prototype"))] {
-        let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), t.text);
+        let active = app.ui.right_tab == tab;
+        let ink = if active { t.text } else { t.text_secondary };
+        let galley = ui.painter().layout_no_wrap(label.into(), semibold(11.0), ink);
         let r = Rect::from_min_size(pos2(x, tabs.center().y - 12.0), vec2(galley.size().x + 16.0, 24.0));
         let resp = ui.interact(r, ui.scope_id().with(("rtab", label)), Sense::click());
-        let active = app.ui.right_tab == tab;
         a11y::tab(&resp, label, active);
-        if active {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
-        }
-        ui.painter().galley(pos2(r.min.x + 8.0, r.center().y - galley.size().y / 2.0), galley, if active { t.text } else { t.text_secondary });
+        ui.painter().rect_filled(r, CornerRadius::same(5), if active { t.pressed } else { t.control_fill(&resp) });
+        ui.painter().galley(pos2(r.min.x + 8.0, r.center().y - galley.size().y / 2.0), galley, ink);
         if resp.clicked() {
             if app.ui.right_tab != tab {
                 crate::proto_panel::open_editor(ui.ctx(), None);
@@ -240,9 +239,7 @@ pub fn right_panel(app: &mut FigApp, ui: &mut Ui) {
     // The value is only spelled out while a screen reader reads the tree.
     let value = if a11y::active(&zresp.ctx) { format!("{}%", (zoom * 100.0).round()) } else { String::new() };
     a11y::combo(&zresp, tr("Zoom"), &value, a11y::menu_open(&zresp));
-    if zresp.hovered() {
-        ui.painter().rect_filled(zr, CornerRadius::same(5), t.hover);
-    }
+    ui.painter().rect_filled(zr, CornerRadius::same(5), if a11y::menu_open(&zresp) { t.pressed } else { t.control_fill(&zresp) });
     ui.painter().text(pos2(zr.min.x + 6.0, zr.center().y), Align2::LEFT_CENTER, format!("{}%", (zoom * 100.0).round()), regular(11.0), t.text);
     icons::paint(ui.painter(), Rect::from_center_size(pos2(zr.max.x - 9.0, zr.center().y), vec2(10.0, 10.0)), Icon::Chevron, t.icon_secondary);
     menu_popup(&zresp).width(200.0).show(|ui| {

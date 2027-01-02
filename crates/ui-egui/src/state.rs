@@ -13,6 +13,9 @@ pub enum LeftTab {
     Plugins,
     /// The agent's conversation, filling the panel (desktop builds).
     Agent,
+    /// Installed plugins, widgets and icon libraries.
+    #[cfg(not(target_arch = "wasm32"))]
+    Tools,
     /// The downloaded icon libraries (desktop builds).
     Icons,
     /// More shapes: the sets of board shapes to search and place (on boards).

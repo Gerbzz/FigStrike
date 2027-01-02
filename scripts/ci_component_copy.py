@@ -5,79 +5,10 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
-import socket
 import subprocess
 import sys
-import time
 
-
-class NativeEditor:
-    def __init__(self, executable: Path, output: Path):
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = probe.getsockname()[1]
-        self.output = output
-        self.log = (output / "native.log").open("wb")
-        self.process = subprocess.Popen(
-            [str(executable), "--control", str(port)], stdout=self.log, stderr=subprocess.STDOUT
-        )
-        self.connection = None
-        self.stream = None
-        self.next_id = 0
-        try:
-            for _ in range(60):
-                if self.process.poll() is not None:
-                    raise RuntimeError(f"native editor exited: {self.process.returncode}")
-                try:
-                    self.connection = socket.create_connection(("127.0.0.1", port), timeout=2)
-                    self.connection.settimeout(65)
-                    self.stream = self.connection.makefile("rwb")
-                    self.call("ui.inspect")
-                    break
-                except (ConnectionError, OSError, TimeoutError):
-                    self.disconnect()
-                    time.sleep(1)
-            else:
-                raise RuntimeError("native editor did not become ready")
-        except BaseException:
-            self.close()
-            raise
-
-    def call(self, method: str, params: dict | None = None):
-        request_id = self.next_id
-        self.next_id += 1
-        request = {"id": request_id, "method": method, "params": params or {}}
-        self.stream.write((json.dumps(request) + "\n").encode())
-        self.stream.flush()
-        reply = json.loads(self.stream.readline())
-        if reply.get("id") != request_id or not reply.get("ok"):
-            raise RuntimeError(f"{method}: {reply}")
-        return reply["result"]
-
-    def command(self, command: str, params: dict | None = None):
-        return self.call("engine.execute", {"command": command, "params": params or {}})
-
-    def node(self, node_id: int, depth: int = 1):
-        return self.call("node.get", {"id": node_id, "depth": depth})
-
-    def disconnect(self):
-        if self.stream is not None:
-            self.stream.close()
-            self.stream = None
-        if self.connection is not None:
-            self.connection.close()
-            self.connection = None
-
-    def close(self):
-        self.disconnect()
-        if self.process.poll() is None:
-            self.process.terminate()
-            try:
-                self.process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                self.process.kill()
-                self.process.wait(timeout=10)
-        self.log.close()
+from native_editor import NativeEditor
 
 
 def verify(editor: NativeEditor) -> dict:
@@ -140,7 +71,7 @@ def verify(editor: NativeEditor) -> dict:
     editor.call("ui.screenshot", {"path": str(screenshot)})
     assert screenshot.stat().st_size > 1000
     return {
-        "environment": "GitHub-hosted native Windows; not Room acceptance",
+        "environment": "Native desktop control channel",
         "head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
         "workflowSha": os.environ.get("GITHUB_SHA"),
         "main": main,

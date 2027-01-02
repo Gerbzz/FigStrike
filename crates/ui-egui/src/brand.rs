@@ -6,7 +6,7 @@ static PWDS_MARK: &[u8] = include_bytes!("../../../assets/branding/PWDS-logo.png
 pub(crate) const MARK_ID: &str = "figstrike-pwds-mark";
 
 fn mark(ctx: &egui::Context) -> Option<TextureHandle> {
-    let id = egui::Id::new(MARK_ID);
+    let id = egui::Id::unique(MARK_ID);
     if let Some(texture) = ctx.data(|data| data.get_temp::<TextureHandle>(id)) {
         return Some(texture);
     }
@@ -29,15 +29,10 @@ pub fn logo(ui: &egui::Ui, plaque: Rect) {
 pub fn header(ui: &mut egui::Ui, subtitle: &str) {
     let width = ui.available_width().min(720.0);
     let (card, _) = ui.allocate_exact_size(vec2(width, 112.0), Sense::hover());
-    ui.painter().rect_filled(card, CornerRadius::same(12), Color32::from_rgb(27, 36, 56));
+    let t = crate::theme::Tokens::dark();
+    ui.painter().rect_filled(card, CornerRadius::same(12), t.panel);
     let plaque = Rect::from_min_size(card.min + vec2(16.0, 17.0), vec2(164.0, 78.0));
     logo(ui, plaque);
     ui.painter().text(card.min + vec2(198.0, 43.0), egui::Align2::LEFT_CENTER, "FigStrike", egui::FontId::proportional(25.0), Color32::WHITE);
-    ui.painter().text(
-        card.min + vec2(198.0, 76.0),
-        egui::Align2::LEFT_CENTER,
-        subtitle,
-        egui::FontId::proportional(12.0),
-        Color32::from_rgb(190, 202, 222),
-    );
+    ui.painter().text(card.min + vec2(198.0, 76.0), egui::Align2::LEFT_CENTER, subtitle, egui::FontId::proportional(12.0), t.text_secondary);
 }

@@ -76,10 +76,12 @@ pub enum ToolId {
     Tape,
     /// Places a Markdown document (a design file's tool).
     Document,
+    /// The design file's Comment tools menu. The board's sticky has its own key bindings.
+    StickyNote,
 }
 
 impl ToolId {
-    pub const ALL: [ToolId; 32] = [
+    pub const ALL: [ToolId; 33] = [
         ToolId::Move,
         ToolId::Scale,
         ToolId::Hand,
@@ -112,6 +114,7 @@ impl ToolId {
         ToolId::InkLasso,
         ToolId::Tape,
         ToolId::Document,
+        ToolId::StickyNote,
     ];
     pub fn id(self) -> &'static str {
         match self {
@@ -147,6 +150,7 @@ impl ToolId {
             ToolId::InkLasso => "inkLasso",
             ToolId::Tape => "tape",
             ToolId::Document => "document",
+            ToolId::StickyNote => "stickyNote",
         }
     }
     /// Whether Developer Mode keeps this tool: it only inspects, so the tools that edit leave it.
@@ -179,7 +183,7 @@ impl ToolId {
             ToolId::Annotation => "Annotation",
             ToolId::Eyedropper => "Pick color",
             ToolId::ShapeBuilder => "Shape builder",
-            ToolId::Sticky => "Sticky note",
+            ToolId::Sticky | ToolId::StickyNote => "Sticky note",
             ToolId::BoardShape => "Shapes",
             ToolId::Connector => "Connector",
             ToolId::Marker => "Marker",

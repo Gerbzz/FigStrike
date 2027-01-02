@@ -2423,19 +2423,14 @@ fn pill(ui: &mut Ui, t: &Tokens, label: &str, on: bool) -> egui::Response {
 /// The round Send (or Stop) button.
 fn send_button(ui: &mut Ui, t: &Tokens, running: bool, enabled: bool) -> bool {
     let (rect, resp) = ui.allocate_exact_size(vec2(26.0, 26.0), if enabled { Sense::click() } else { Sense::hover() });
-    let fill = if !enabled {
-        t.border
-    } else if resp.hovered() {
-        t.accent_hover
-    } else {
-        t.accent
-    };
+    let fill = if enabled { t.button_fill(&resp) } else { t.field };
+    let ink = if enabled { t.accent_on } else { t.text_tertiary };
     let edge = if enabled { t.accent_edge } else { egui::Color32::TRANSPARENT };
     ui.painter().circle(rect.center(), 13.0, fill, egui::Stroke::new(1.0, edge));
     if running {
-        ui.painter().rect_filled(egui::Rect::from_center_size(rect.center(), vec2(8.0, 8.0)), CornerRadius::same(1), t.accent_on);
+        ui.painter().rect_filled(egui::Rect::from_center_size(rect.center(), vec2(8.0, 8.0)), CornerRadius::same(1), ink);
     } else {
-        icons::paint(ui.painter(), egui::Rect::from_center_size(rect.center(), vec2(14.0, 14.0)), icons::Icon::ChevronUp, t.accent_on);
+        icons::paint(ui.painter(), egui::Rect::from_center_size(rect.center(), vec2(14.0, 14.0)), icons::Icon::ChevronUp, ink);
     }
     let name = if running { tr("Stop") } else { tr("Send") };
     a11y::named_button(&resp, name);

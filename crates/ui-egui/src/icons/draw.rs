@@ -352,7 +352,7 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
     let mut s = size / 16.0;
     let mut o = rect.center() - Vec2::splat(8.0 * s);
     if icon == Icon::Logo {
-        // The app mark retains its original grid fit and its own heavier stroke.
+        // Snap the small selection handles in the app mark to the pixel grid.
         let k = size * ppp / 16.0;
         s = if k >= 1.0 { (k * 4.0).floor() * 0.25 } else { k } * px;
         o = rect.center() - Vec2::splat(8.0 * s);
@@ -750,6 +750,21 @@ fn draw(p: &P, icon: Icon) {
             }
             p.path(&spark, true);
         }
+        Toolbox => {
+            p.rect(1.6, 4.5, 14.4, 13.6, 1.6);
+            p.poly(&[(5.2, 4.5), (5.2, 2.4), (10.8, 2.4), (10.8, 4.5)], false);
+            p.line(1.6, 8.3, 14.4, 8.3);
+            for x in [5.0, 11.0] {
+                p.line(x, 7.2, x, 9.5);
+            }
+        }
+        CollapseLayers => {
+            for y in [2.6, 6.2, 9.8, 13.4] {
+                p.line(1.65, y, 7.2, y);
+            }
+            p.poly(&[(9.8, 3.8), (12.1, 6.1), (14.4, 3.8)], false);
+            p.poly(&[(9.8, 12.2), (12.1, 9.9), (14.4, 12.2)], false);
+        }
         IconLibrary => {
             // A stack of icon tiles with a heart on the front one.
             let mut back = vec![(4.75, 1.8)];
@@ -955,7 +970,6 @@ fn draw(p: &P, icon: Icon) {
             rim.extend(arc_pts(3.35, 12.5, 0.68, 1.23, 3.46));
             p.path(&rim, true);
         }
-        Actions => p.rounded(&[(9.8, 1.45), (2.65, 9.15), (7.15, 9.15), (6.2, 14.55), (13.35, 6.85), (8.85, 6.85)], 1.0),
         Chevron => {
             // Fit both caps and their fringe in the six-point span of a 12 pt
             // Assets disclosure. Grow smoothly to the full toolbar mark at 14 pt.
@@ -1283,12 +1297,27 @@ fn draw(p: &P, icon: Icon) {
             p.poly(&[(11.15, 4.8), (14.35, 8.0), (11.15, 11.2)], false);
             p.line(9.3, 2.65, 6.7, 13.35);
         }
-        Assets => {
+        AddAsset => {
+            p.circle(8.0, 8.0, 5.8);
+            p.line(8.0, 5.25, 8.0, 10.75);
+            p.line(5.25, 8.0, 10.75, 8.0);
+        }
+        Motion => {
+            // Keyframe and the path to the next one.
+            p.rounded(&[(1.25, 8.0), (6.0, 3.25), (10.75, 8.0), (6.0, 12.75)], 0.6);
+            p.poly(&[(9.65, 3.0), (14.65, 8.0), (9.65, 13.0)], false);
+        }
+        Actions | Assets => {
             // Two columns on the same centres. The sharp shapes overshoot the round ones.
             p.rounded(&[(4.5, 1.55), (7.45, 4.5), (4.5, 7.45), (1.55, 4.5)], 0.62);
             p.circle(11.5, 4.5, 2.45);
             p.rounded(&[(2.15, 9.15), (6.85, 9.15), (6.85, 13.85), (2.15, 13.85)], 1.1);
-            p.rounded(&[(11.5, 8.6), (14.4, 13.85), (8.6, 13.85)], 0.72);
+            if icon == Actions {
+                p.line(9.0, 11.5, 14.0, 11.5);
+                p.line(11.5, 9.0, 11.5, 14.0);
+            } else {
+                p.rounded(&[(11.5, 8.6), (14.4, 13.85), (8.6, 13.85)], 0.72);
+            }
         }
         Library => {
             // Two leaves with a single shared spine.
@@ -1670,16 +1699,14 @@ fn draw(p: &P, icon: Icon) {
             p.path(&fork, false);
         }
         Logo => {
-            // FigCraft's own mark: the curled tail of the chameleon on the app icon. One bold
-            // stroke: a shaft along the bottom, then three half turns, each tighter than the last.
-            let mut tail = vec![(13.75, 13.0)];
-            tail.extend(arc_pts(7.25, 8.0, 5.0, FRAC_PI_2, 3.0 * FRAC_PI_2));
-            tail.extend(arc_pts(7.25, 6.5, 3.5, 3.0 * FRAC_PI_2, 5.0 * FRAC_PI_2));
-            tail.extend(arc_pts(7.25, 8.25, 1.75, FRAC_PI_2, 3.0 * FRAC_PI_2));
-            let v: Vec<Pos2> = tail.iter().map(|&(x, y)| p.raw(x, y)).collect();
-            p.painter.add(Shape::line(v, Stroke::new(1.7 * p.s, p.color)));
-            p.dot(13.75, 13.0, 0.85);
-            p.dot(7.25, 6.5, 0.85);
+            // A single-colour version of the selection and control on the FigStrike app icon.
+            p.rect(2.5, 3.0, 13.5, 9.0, 0.5);
+            for x in [2.5, 13.5] {
+                for y in [3.0, 9.0] {
+                    p.fill_rect(x - 1.25, y - 1.25, x + 1.25, y + 1.25, 0.45);
+                }
+            }
+            p.fill_rect(4.0, 11.75, 12.0, 14.25, 1.25);
         }
     }
 }

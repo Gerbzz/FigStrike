@@ -123,7 +123,12 @@ const PEN: Group = Group::tools(
     &[(ToolId::Pen, Icon::Pen), (ToolId::Pencil, Icon::Pencil), (ToolId::ShapeBuilder, Icon::ShapeBuilder)],
 );
 
-const GROUPS: &[Group] = &[MOVE, FRAME, SHAPE, PEN, TEXT, COMMENT];
+const FEEDBACK: Group = Group::tools(
+    "feedback",
+    tr_noop("Comments"),
+    &[(ToolId::Comment, Icon::Comment), (ToolId::StickyNote, Icon::Board), (ToolId::Annotation, Icon::Annotate)],
+);
+const GROUPS: &[Group] = &[MOVE, FRAME, SHAPE, PEN, TEXT, FEEDBACK];
 
 /// Developer Mode's toolbar: the design file's, with the Annotation tool after Comment.
 const DEV_GROUPS: &[Group] =
@@ -138,7 +143,7 @@ const DRAW_GROUPS: &[Group] = &[
     FRAME,
     SHAPE,
     TEXT,
-    COMMENT,
+    FEEDBACK,
 ];
 
 /// A board's toolbar: moving around, ink, stickies, shapes, connectors, text and code, sections, stamps.
@@ -293,12 +298,12 @@ fn main_width(groups: &[Group], board: bool) -> f32 {
     let tools: f32 = groups.iter().map(|g| TOOL_CELL + if g.has_flyout() { FLYOUT_GAP + FLYOUT_W } else { 0.0 }).sum();
     // The end, and the gaps that aren't a group's own: after Actions (and between a board's two
     // buttons, which the end counts as one item).
-    let (end, gaps) = if board { (2.0 * TOOL_CELL, 2.0) } else { (5.0 * TOOL_CELL, 1.0) };
+    let (end, gaps) = if board { (2.0 * TOOL_CELL, 2.0) } else { (4.0 * TOOL_CELL, 1.0) };
     PAD * 2.0 + tools + (groups.len() as f32 + gaps) * GAP + TOOL_CELL + end
 }
 
 /// The main toolbar pill: the tool groups with their flyouts, Actions, then the
-/// Draw · Design · Prototype · Animation · Inspect mode switcher (on a board, its two buttons).
+/// Draw · Design · Animation · Inspect mode switcher (on a board, its two buttons).
 fn main_toolbar(app: &mut FigApp, ui: &mut Ui, canvas: Rect, t: &Tokens, groups: &'static [Group], board: bool) {
     let width = main_width(groups, board);
     let rect = pill(ui, &mut app.ui.nav, canvas, width, t);
@@ -312,7 +317,6 @@ fn main_toolbar(app: &mut FigApp, ui: &mut Ui, canvas: Rect, t: &Tokens, groups:
     for g in groups {
         x = group_cell(app, ui, g, pos2(x, cy), row, t);
     }
-    // No line between Actions and the mode switcher: the switcher's own field sets it apart.
     x = actions_button(app, ui, x, cy, row, t);
     if board {
         // Boards have no prototypes or Dev Mode; the Design panel is hidden until asked for.
@@ -325,6 +329,8 @@ fn main_toolbar(app: &mut FigApp, ui: &mut Ui, canvas: Rect, t: &Tokens, groups:
             app.run("view.design", json!({}));
         }
     } else {
+        let divider = row.place(Rect::from_center_size(pos2(x - GAP / 2.0, cy), vec2(1.0, 20.0)));
+        ui.painter().rect_filled(divider, 0, t.border);
         mode_switcher(app, ui, x, cy, row, t);
     }
     ui.set_clip_rect(outer_clip);
@@ -445,13 +451,23 @@ fn flyout_caret(app: &mut FigApp, ui: &mut Ui, g: &Group, at: egui::Pos2, row: R
     if open {
         a11y::popup(&mut app.ui.nav, cresp.id, flyout_id(g.key));
     }
-    if cresp.hovered() {
-        ui.painter().rect_filled(cr, CornerRadius::same(4), t.hover);
-    }
+    ui.painter().rect_filled(cr, CornerRadius::same(4), if open { t.pressed } else { t.control_fill(&cresp) });
     icons::paint(ui.painter(), Rect::from_center_size(cr.center(), vec2(CARET, CARET)), Icon::Chevron, t.icon_secondary);
     if cresp.clicked() {
         app.ui.tool_flyout = if open { None } else { Some(g.key) };
     }
+}
+
+fn paint_tool(ui: &Ui, t: &Tokens, r: Rect, resp: &egui::Response, icon: Icon, active: bool) {
+    let ink = if active {
+        let fill = t.button_fill(resp);
+        crate::theme::accent_box(ui.painter(), t, r, CornerRadius::same(5), fill);
+        crate::theme::text_ink(t.tool_foreground, fill)
+    } else {
+        ui.painter().rect_filled(r, CornerRadius::same(5), t.control_fill(resp));
+        t.icon
+    };
+    icons::paint(ui.painter(), glyph_rect(r), icon, ink);
 }
 
 /// The Actions palette's button, from `x` in `row`. Where the next part starts.
@@ -461,36 +477,24 @@ fn actions_button(app: &mut FigApp, ui: &mut Ui, x: f32, cy: f32, row: Row, t: &
     app.ui.actions_rect = Some(r);
     // The Actions button reads on while its panel is open; clicking it again closes it.
     let open = app.ui.palette.is_some();
-    if open {
-        crate::theme::accent_box(ui.painter(), t, r, CornerRadius::same(5), t.accent);
-    } else if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
-    }
-    icons::paint(ui.painter(), glyph_rect(r), Icon::Actions, if open { crate::theme::text_ink(t.tool_foreground, t.accent) } else { t.icon });
+    paint_tool(ui, t, r, &resp, Icon::Actions, open);
     if resp.clicked() {
         crate::menus::toggle_palette(&mut app.ui);
     }
     x + TOOL_CELL + GAP
 }
 
-/// The mode switcher from `x` in `row`: Draw · Design · Prototype · Animation · Inspect (code).
+/// The mode switcher from `x` in `row`: Draw · Design · Animation · Inspect (code).
 fn mode_switcher(app: &mut FigApp, ui: &mut Ui, x: f32, cy: f32, row: Row, t: &Tokens) {
-    let modes = [
-        (Icon::Draw, tr("Draw")),
-        (Icon::Design, tr("Design")),
-        (Icon::Prototype, tr("Prototype")),
-        (Icon::Timer, tr("Animation")),
-        (Icon::Code, tr("Inspect")),
-    ];
-    // Animation opens the Motion timeline under the canvas; while it is open it is the mode shown.
+    // Prototype is a tab of the Design inspector. It stays available there and via Shift+E.
+    let modes = [(Icon::Draw, tr("Draw")), (Icon::Design, tr("Design")), (Icon::Motion, tr("Animation")), (Icon::Code, tr("Inspect"))];
     let active = if app.ui.motion_open {
-        3
+        2
     } else {
         match app.ui.right_tab {
             crate::RightTab::Design if drawing(app) => 0,
-            crate::RightTab::Design => 1,
-            crate::RightTab::Prototype => 2,
-            crate::RightTab::Inspect => 4,
+            crate::RightTab::Design | crate::RightTab::Prototype => 1,
+            crate::RightTab::Inspect => 3,
         }
     };
     let seg = Rect::from_min_size(pos2(x, cy - TOOL_CELL / 2.0), vec2(modes.len() as f32 * TOOL_CELL, TOOL_CELL));
@@ -501,9 +505,9 @@ fn mode_switcher(app: &mut FigApp, ui: &mut Ui, x: f32, cy: f32, row: Row, t: &T
         a11y::toggle(&resp, tip, i == active);
         if i == active {
             // The current mode lifts with a plain inset, no outline.
-            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(3), t.panel);
-        } else if resp.hovered() {
-            ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
+            ui.painter().rect_filled(r.shrink(2.0), CornerRadius::same(3), if t.dark { t.pressed } else { t.panel });
+        } else {
+            ui.painter().rect_filled(r, CornerRadius::same(5), t.control_fill(&resp));
         }
         icons::paint(
             ui.painter(),
@@ -534,12 +538,6 @@ fn pick_mode(app: &mut FigApp, i: usize) {
             }
         }
         2 => {
-            // Prototype keeps its own tab: Motion is a timeline over the canvas, not a replacement
-            // for the prototype panel.
-            crate::motion::set_open(app, false);
-            app.ui.right_tab = crate::RightTab::Prototype;
-        }
-        3 => {
             // Animation toggles the Motion timeline. Opening it also moves the right panel off
             // Prototype and ends a pen path: `set_open` does both, so the control channel's
             // `ui.set {motion: true}` lands in the same state as this chip.
@@ -804,12 +802,7 @@ pub(crate) fn tool_cell(ui: &mut Ui, t: &Tokens, r: Rect, id: impl egui::AsIdSal
         ui.label(tip);
     });
     a11y::toggle(&resp, tip, active);
-    if active {
-        crate::theme::accent_box(ui.painter(), t, r, CornerRadius::same(5), t.accent);
-    } else if resp.hovered() {
-        ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
-    }
-    icons::paint(ui.painter(), glyph_rect(r), icon, if active { crate::theme::text_ink(t.tool_foreground, t.accent) } else { t.icon });
+    paint_tool(ui, t, r, &resp, icon, active);
     resp
 }
 
@@ -972,7 +965,7 @@ const DONE_W: f32 = 56.0;
 fn done_button(ui: &mut Ui, t: &Tokens, at: egui::Pos2, row: Row, tip: &str) -> bool {
     let done = row.place(Rect::from_min_size(pos2(at.x + DIVIDER + GAP, at.y - 14.0), vec2(DONE_W, 28.0)));
     let resp = ui.interact(done, ui.scope_id().with("tool_done"), Sense::click()).tip(tip);
-    crate::theme::accent_box(ui.painter(), t, done, CornerRadius::same(6), if resp.hovered() { t.accent_hover } else { t.accent });
+    crate::theme::accent_box(ui.painter(), t, done, CornerRadius::same(6), t.button_fill(&resp));
     ui.painter().text(done.center(), Align2::CENTER_CENTER, tr("Done"), crate::theme::semibold(11.5), t.accent_on);
     resp.clicked()
 }
@@ -1049,34 +1042,54 @@ fn options_flyout(app: &mut FigApp, ui: &mut Ui, g: &Group, anchor: Rect, bottom
 fn flyout(app: &mut FigApp, ui: &mut Ui, g: &Group, anchor: Rect, bottom: f32) {
     let t = Tokens::get(ui.ctx());
     let item_h = 32.0;
-    let w = 220.0;
-    let h = item_h * g.tools.len() as f32 + 16.0;
+    // Place image is a one-shot file command. It never replaces the remembered shape tool.
+    #[derive(Clone, Copy)]
+    enum Action {
+        Tool(ToolId),
+        PlaceImage,
+    }
+    let place = (g.key == SHAPE.key && app.ui.right_tab != crate::RightTab::Inspect).then_some((Action::PlaceImage, Icon::Image));
+    let items = g.tools.iter().map(|&(id, icon)| (Action::Tool(id), icon)).chain(place);
+    let w = 240.0;
+    let h = item_h * (g.tools.len() + usize::from(place.is_some())) as f32 + 16.0;
     let rtl = app.ui.mirrored;
     let mut chosen = None;
     egui::Area::new(flyout_id(g.key)).fixed_pos(pos2(flyout_x(anchor, w, rtl), bottom - h)).order(egui::Order::Foreground).show(ui.ctx(), |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(w, h), Sense::hover());
         ui.painter().rect_filled(rect, CornerRadius::same(crate::theme::MENU_RADIUS), t.menu);
         let mut y = rect.min.y + 8.0;
-        for (tid, icon) in g.tools {
+        for (action, icon) in items {
+            let (key, label, shortcut, checked) = match action {
+                Action::Tool(tid) => (tid.id(), tr(tid.label()), tid.shortcut(), Some(tid == app.session.tool.tool)),
+                Action::PlaceImage => ("file.placeImage", tr("Place image"), crate::shortcuts::shortcut("file.placeImage").unwrap_or(""), None),
+            };
             let r = Rect::from_min_size(pos2(rect.min.x + 8.0, y), vec2(w - 16.0, item_h));
-            let resp = ui.interact(r, ui.scope_id().with(("fly", tid.id())), Sense::click());
-            a11y::menu_item(&resp, tr(tid.label()), tid.shortcut(), Some(*tid == app.session.tool.tool));
+            let resp = ui.interact(r, ui.scope_id().with(("fly", key)), Sense::click());
+            a11y::menu_item(&resp, label, shortcut, checked);
             // The keyboard's item is highlighted like the hovered one.
             a11y::own_focus(&resp);
-            if resp.hovered() || resp.has_focus() {
+            let highlighted = resp.hovered() || resp.has_focus();
+            if highlighted {
                 ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
             }
             // The check, the mark and the name from the row's start, the shortcut at its end.
             let x = |x: f32| crate::widgets::flip_x(rtl, r, x);
             let (start, end) = if rtl { (Align2::RIGHT_CENTER, Align2::LEFT_CENTER) } else { (Align2::LEFT_CENTER, Align2::RIGHT_CENTER) };
-            if *tid == app.session.tool.tool {
+            if checked == Some(true) {
                 icons::paint(ui.painter(), Rect::from_center_size(pos2(x(r.min.x + 10.0), r.center().y), vec2(12.0, 12.0)), Icon::Check, t.menu_text);
             }
-            icons::paint(ui.painter(), Rect::from_center_size(pos2(x(r.min.x + 32.0), r.center().y), vec2(16.0, 16.0)), *icon, t.menu_text);
-            ui.painter().text(pos2(x(r.min.x + 48.0), r.center().y), start, tr(tid.label()), regular(12.0), t.menu_text);
-            ui.painter().text(pos2(x(r.max.x - 8.0), r.center().y), end, pretty_shortcut(tid.shortcut()), regular(12.0), t.menu_dim);
+            icons::paint(ui.painter(), Rect::from_center_size(pos2(x(r.min.x + 32.0), r.center().y), vec2(16.0, 16.0)), icon, t.menu_text);
+            let trail = ui.painter().text(
+                pos2(x(r.max.x - 8.0), r.center().y),
+                end,
+                pretty_shortcut(shortcut),
+                regular(12.0),
+                if highlighted { t.menu_text } else { t.menu_dim },
+            );
+            let text = crate::widgets::elide_font(ui, label, r.width() - 64.0 - trail.width(), regular(12.0));
+            ui.painter().text(pos2(x(r.min.x + 48.0), r.center().y), start, text, regular(12.0), t.menu_text);
             if resp.clicked() {
-                chosen = Some(*tid);
+                chosen = Some(action);
             }
             y += item_h;
         }
@@ -1084,12 +1097,17 @@ fn flyout(app: &mut FigApp, ui: &mut Ui, g: &Group, anchor: Rect, bottom: f32) {
     if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
         app.ui.tool_flyout = None;
     }
-    if let Some(tid) = chosen {
-        if let Some(i) = ToolId::ALL.iter().position(|x| *x == tid) {
-            ui.data_mut(|d| d.insert_temp(egui::Id::unique(("tb_last", g.key)), i as u8));
-        }
-        choose(app, tid);
+    if let Some(action) = chosen {
         app.ui.tool_flyout = None;
+        match action {
+            Action::PlaceImage => crate::menus::invoke(app, "file.placeImage"),
+            Action::Tool(tid) => {
+                if let Some(i) = ToolId::ALL.iter().position(|x| *x == tid) {
+                    ui.data_mut(|d| d.insert_temp(egui::Id::unique(("tb_last", g.key)), i as u8));
+                }
+                choose(app, tid);
+            }
+        }
     }
 }
 
@@ -1162,7 +1180,7 @@ mod tests {
                 x += TOOL_CELL + if g.has_flyout() { FLYOUT_GAP + FLYOUT_W } else { 0.0 } + GAP;
             }
             x += TOOL_CELL + GAP; // Actions
-            let end = if board { 2.0 * TOOL_CELL + GAP } else { 5.0 * TOOL_CELL };
+            let end = if board { 2.0 * TOOL_CELL + GAP } else { 4.0 * TOOL_CELL };
             assert!((x + end - (pill.max.x - PAD)).abs() < 0.01, "board {board}: {} vs {}", x + end, pill.max.x - PAD);
         }
     }
@@ -1218,7 +1236,7 @@ mod tests {
             assert_eq!(mark.len(), 1, "one width at {ppp}×: {mark:?}");
             assert_eq!(widths(ppp, Icon::Chevron, CARET), mark, "caret at {ppp}×");
             assert_eq!(widths(ppp, Icon::Code, GLYPH), mark, "mode mark at {ppp}×");
-            for icon in [Icon::Draw, Icon::Design, Icon::Prototype, Icon::Timer, Icon::Code] {
+            for icon in [Icon::Draw, Icon::Design, Icon::Prototype, Icon::Timer, Icon::Motion, Icon::Code] {
                 assert_eq!(widths(ppp, icon, MODE_GLYPH), mark, "{icon:?} at {ppp}×");
             }
             for icon in [Icon::Frame, Icon::Text, Icon::Annotate] {

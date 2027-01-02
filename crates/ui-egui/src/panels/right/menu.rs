@@ -291,7 +291,7 @@ fn lit_row(
         ui.painter().rect_filled(r, CornerRadius::same(5), t.menu_hover);
     }
     // These menus sit on the theme's popup fill (white in the light theme), not on the dark
-    // `t.menu` of the menu bar: the theme's text, white only on the green highlight (#972).
+    // `t.menu` of the menu bar: the theme's text, white only on the highlighted row (#972).
     let col = if hovered { t.menu_text } else { t.text };
     let rtl = crate::widgets::rtl(ui);
     if rtl {

@@ -76,15 +76,15 @@ fn rows(tokens: Tokens) -> Vec<(String, Color32)> {
 fn dropdown_rows_read_on_the_popup_in_both_themes() {
     for tokens in [Tokens::light(), Tokens::dark()] {
         // The popup's own fill (`window_fill`), what the rows are drawn on.
-        let fill = color(tokens.panel);
+        let fill = color(if tokens.dark { tokens.field } else { tokens.panel });
         let texts = rows(tokens);
         let keys = crate::toolbar::pretty_shortcut("Cmd+C");
-        // Labels at WCAG AA for text; the dimmer shortcut at least 3:1.
-        for (label, min) in [("iPhone 17 Pro Max", 4.5), ("Pixel 9", 4.5), ("Copy", 4.5), (keys.as_str(), 3.0)] {
+        // Labels at WCAG AA for text; the dimmer shortcut is also AA in dark mode.
+        for (label, min) in [("iPhone 17 Pro Max", 4.5), ("Pixel 9", 4.5), ("Copy", 4.5), (keys.as_str(), if tokens.dark { 4.5 } else { 3.0 })] {
             let Some((_, col)) = texts.iter().find(|(s, _)| s.trim() == label || s.ends_with(label)) else {
                 panic!("{label} painted (dark {}): {texts:?}", tokens.dark)
             };
-            let ratio = color(*col).contrast(fill);
+            let ratio = color(*col).contrast(fill).min(color(*col).contrast(color(tokens.panel)));
             assert!(ratio >= min, "{label} at {ratio:.2}:1 on the popup (dark {}): {texts:?}", tokens.dark);
         }
     }
@@ -155,7 +155,7 @@ fn a_file_tabs_menu_reads_on_its_popup_in_both_themes() {
         click(&mut u, pos2(100.0, 20.0), PointerButton::Secondary);
         let texts = menu_texts(&settle(&mut u));
         let Some((_, col)) = texts.iter().find(|(s, _)| s == "Open in new window") else { panic!("the tab's menu opened (dark {dark}): {texts:?}") };
-        let ratio = color(*col).contrast(color(t.panel));
+        let ratio = color(*col).contrast(color(t.panel)).min(color(*col).contrast(color(if dark { t.field } else { t.panel })));
         assert!(ratio >= 4.5, "Open in new window at {ratio:.2}:1 on the popup (dark {dark})");
     }
 }
@@ -174,15 +174,22 @@ fn the_board_bars_shape_menu_shows_every_shape_in_both_themes() {
         click(&mut u, bounds(button).center(), PointerButton::Primary);
         let all = nodes(&mut u);
         let out = settle(&mut u);
-        // Every shape but the picked one (white on the green highlight) on the popup itself.
-        for b in BoardShape::ALL.into_iter().filter(|b| *b != BoardShape::Rectangle) {
+        // Check the shape menu items, including the selected shape on its accent fill.
+        for b in BoardShape::ALL {
             let label = crate::i18n::tr(b.label());
-            let cell = all.iter().find(|n| n.label() == Some(label)).unwrap_or_else(|| panic!("{label} in the menu (dark {dark})"));
+            let cell = all
+                .iter()
+                .find(|n| n.role() == egui::accesskit::Role::MenuItemCheckBox && n.label() == Some(label))
+                .unwrap_or_else(|| panic!("{label} in the menu (dark {dark})"));
             let lines = lines_in(&out, bounds(cell));
             assert!(!lines.is_empty(), "{label}'s outline painted (dark {dark})");
             for c in lines {
                 // Non-text contrast (WCAG 1.4.11): at least 3:1.
-                let ratio = color(c).contrast(color(t.panel));
+                let ratio = if b == BoardShape::Rectangle {
+                    color(c).contrast(color(t.menu_hover))
+                } else {
+                    color(c).contrast(color(t.panel)).min(color(c).contrast(color(if dark { t.field } else { t.panel })))
+                };
                 assert!(ratio >= 3.0, "{label}'s outline at {ratio:.2}:1 on the popup (dark {dark})");
             }
         }

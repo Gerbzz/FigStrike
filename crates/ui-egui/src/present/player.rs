@@ -417,7 +417,7 @@ fn top_bar(p: &mut Presenter, ui: &mut Ui, bar: Rect, now: f64, chrome: Chrome) 
             resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, on, shown));
         }
         if on {
-            crate::theme::accent_box(ui.painter(), &t, br, CornerRadius::same(5), t.accent);
+            crate::theme::accent_box(ui.painter(), &t, br, CornerRadius::same(5), t.button_fill(&resp));
         } else if resp.hovered() {
             ui.painter().rect_filled(br, CornerRadius::same(5), hover);
         }

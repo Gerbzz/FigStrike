@@ -2,7 +2,7 @@
 //! (MIT OR Apache-2.0): no third-party icons are used anywhere.
 //!
 //! Tool, mode and sidebar marks share a stroke weight from 14 to 20 points. Strokes taper
-//! in smaller boxes and grow in larger previews. The FigCraft logo keeps its own grid fit.
+//! in smaller boxes and grow in larger previews. The FigStrike logo keeps its own grid fit.
 
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 
@@ -57,6 +57,8 @@ icons! {
     Agent,
     /// The icon browser, distinct from a star shape.
     IconLibrary,
+    Toolbox,
+    CollapseLayers,
     /// Drawing mode, distinct from the pencil tool.
     Draw,
     /// Design mode, distinct from the frame tool.
@@ -143,6 +145,7 @@ icons! {
     Eyedropper,
     Code,
     Assets,
+    AddAsset,
     /// Libraries: an open book.
     Library,
     Layers,
@@ -253,6 +256,7 @@ icons! {
     /// Running a board session: a stopwatch (the timer), two bars (pause) and a ballot going
     /// into a box (voting).
     Timer,
+    Motion,
     Pause,
     Vote,
     /// The timer's music: a speaker with two sound waves, and the same speaker crossed out

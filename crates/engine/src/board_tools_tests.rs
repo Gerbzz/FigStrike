@@ -274,6 +274,31 @@ fn a_second_sticky_ends_the_first_ones_typing_and_undoes_alone() {
 }
 
 #[test]
+fn a_design_sticky_is_editable_at_the_click_and_undoable() {
+    let mut s = Session::new();
+    s.execute("file.new", &json!({})).unwrap();
+    s.execute("tool.set", &json!({"tool": "stickyNote"})).unwrap();
+    for kind in [PointerKind::Down, PointerKind::Up] {
+        s.pointer(&PointerEvent::at(kind, 400.0, 350.0, 1.0)).unwrap();
+    }
+    assert_eq!(s.tool.tool, ToolId::Move);
+    let text = s.ds().unwrap().text_edit.as_ref().expect("typing in the note").id;
+    let note = crate::board::owner_of_text(s.doc().unwrap(), text).unwrap();
+    let frame = node(&s, note);
+    assert!(matches!(frame.board, Some(BoardItem::Sticky { .. })));
+    assert_eq!(frame.transform * Point::new(frame.width / 2.0, frame.height / 2.0), Point::new(400.0, 350.0));
+    crate::textedit::insert(&mut s, "Check spacing").unwrap();
+    crate::textedit::end(&mut s).unwrap();
+    assert_eq!(node(&s, text).kind.text().unwrap().characters, "Check spacing");
+    s.undo().unwrap();
+    s.undo().unwrap();
+    assert!(s.doc().unwrap().node(note).is_none());
+    s.redo().unwrap();
+    s.redo().unwrap();
+    assert_eq!(node(&s, text).kind.text().unwrap().characters, "Check spacing");
+}
+
+#[test]
 fn a_board_tool_left_on_presses_as_move_in_a_design_file() {
     let mut s = board();
     s.execute("tool.sticky", &json!({})).unwrap();

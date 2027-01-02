@@ -1342,6 +1342,8 @@ fn ui_set_view(app: &mut FigApp, ctx: &Context, p: &Value) -> Result<(), String>
             "agent" => crate::LeftTab::Agent,
             #[cfg(not(target_arch = "wasm32"))]
             "icons" => crate::LeftTab::Icons,
+            #[cfg(not(target_arch = "wasm32"))]
+            "tools" => crate::LeftTab::Tools,
             "shapes" => crate::LeftTab::Shapes,
             _ => crate::LeftTab::File,
         };
@@ -1541,6 +1543,7 @@ fn ui_set_panels(app: &mut FigApp, ctx: &Context, p: &Value) -> Result<(), Strin
     // Layers panel search: a string opens it with that filter, null closes it.
     if let Some(v) = p.get("layerFilter") {
         app.ui.layer_search = v.is_string();
+        app.ui.layers_open |= app.ui.layer_search;
         app.ui.layer_filter = v.as_str().unwrap_or_default().chars().take(200).collect();
     }
     if p.get("collapseLayers").and_then(Value::as_bool) == Some(true) {

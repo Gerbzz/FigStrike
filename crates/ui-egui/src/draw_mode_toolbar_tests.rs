@@ -150,8 +150,13 @@ fn the_pencil_chosen_in_design_mode_stays_in_design_mode() {
     assert!(drawing_buttons(&mut u) <= 1);
     // Leaving Design for Prototype leaves Draw mode too.
     click(&mut u, "Draw");
-    click(&mut u, "Prototype");
+    let tab = crate::panel_width_tests::control(&mut u, Role::Tab, "Prototype").expect("Prototype in the Design inspector");
+    u.button(tab, true);
+    u.button(tab, false);
+    u.frame(vec![]);
+    assert_eq!(u.app.ui.right_tab, RightTab::Prototype);
     assert!(!u.app.ui.draw_mode);
+    assert_eq!(u.app.session.tool.tool, ToolId::Move);
 }
 
 /// A standing tool's outline reads against the pill as a control's edge should (3:1), chosen or

@@ -105,7 +105,7 @@ fn item(ui: &mut Ui, t: &Tokens, m: &MenuItem, x: f32, cy: f32, wd: f32) -> Opti
         a11y::button(&resp, &m.label);
     }
     if on {
-        crate::theme::accent_box(ui.painter(), t, r, CornerRadius::same(5), t.accent);
+        crate::theme::accent_box(ui.painter(), t, r, CornerRadius::same(5), t.button_fill(&resp));
     } else if resp.hovered() {
         ui.painter().rect_filled(r, CornerRadius::same(5), t.hover);
     }

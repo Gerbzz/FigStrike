@@ -48,7 +48,7 @@ impl Session {
     /// or start erasing.
     pub(crate) fn board_down(&mut self, ev: &PointerEvent) -> Result<()> {
         // A board tool kept while a design file came to the front: back to Move for this press.
-        if !is_board(self.doc()?) {
+        if self.tool.tool != ToolId::StickyNote && !is_board(self.doc()?) {
             self.tool.tool = ToolId::Move;
             return self.pointer(ev);
         }
@@ -57,9 +57,10 @@ impl Session {
             crate::textedit::end(self)?;
         }
         match self.tool.tool {
-            ToolId::Sticky => {
+            ToolId::Sticky | ToolId::StickyNote => {
                 let half = STICKY / 2.0;
-                let r = self.execute("board.sticky", &json!({"x": ev.x - half, "y": ev.y - half}))?;
+                let cmd = if self.tool.tool == ToolId::Sticky { "board.sticky" } else { "note.sticky" };
+                let r = self.execute(cmd, &json!({"x": ev.x - half, "y": ev.y - half}))?;
                 self.board_placed();
                 if let Some(id) = r.get("id").and_then(id_of) {
                     edit_text(self, id)?;

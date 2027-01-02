@@ -136,8 +136,12 @@ impl FigApp {
             return;
         }
         self.ui.last_right_tab = self.ui.right_tab;
-        if self.ui.right_tab != RightTab::Design && self.session.tool.tool == figcraft_engine::tools::ToolId::Pen {
-            self.run("tool.set", json!({"tool": "move"}));
+        if self.ui.right_tab != RightTab::Design {
+            use figcraft_engine::tools::ToolId;
+            self.ui.draw_mode = false;
+            if matches!(self.session.tool.tool, ToolId::Pen | ToolId::Pencil) {
+                self.run("tool.set", json!({"tool": "move"}));
+            }
         }
     }
 
@@ -395,7 +399,7 @@ impl FigApp {
                 // Open: the accent fill and a heavier edge that reads on the panel, so the state shows
                 // even when the accent is the panel's own colour.
                 let (fill, edge) = if open {
-                    (t.accent, egui::Stroke::new(2.0, theme::accent_over(&t, t.panel)))
+                    (t.button_fill(&resp), egui::Stroke::new(2.0, theme::accent_over(&t, t.panel)))
                 } else {
                     (t.panel, egui::Stroke::new(1.0, t.border))
                 };
@@ -505,7 +509,7 @@ impl FigApp {
             .order(egui::Order::Tooltip)
             .show(ctx, |ui| {
                 egui::Frame::NONE
-                    .fill(egui::Color32::from_rgb(0x1E, 0x1E, 0x1E))
+                    .fill(theme::Tokens::get(ctx).menu)
                     .corner_radius(egui::CornerRadius::same(8))
                     .inner_margin(egui::Margin::symmetric(14, 10))
                     .show(ui, |ui| {

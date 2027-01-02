@@ -27,9 +27,10 @@ pub struct Tokens {
     /// The accent (Preferences ▸ Accent color; [`BRAND`] by default) for solid surfaces.
     pub accent: Color32,
     /// A deeper shade of the accent for thin outlines, markers and fills under white text: at
-    /// least 4.5:1 against white ([`ACCENT`] for the built-in green).
+    /// least 4.5:1 against white ([`ACCENT`] for the default accent).
     pub accent_strong: Color32,
     pub accent_hover: Color32,
+    pub accent_pressed: Color32,
     pub accent_on: Color32,
     /// Foreground for Share and active tool buttons.
     pub tool_foreground: Color32,
@@ -37,7 +38,7 @@ pub struct Tokens {
     /// A 1 px edge around accent-filled buttons, drawn when a custom accent is too close to the
     /// panel to show the button's shape (transparent otherwise).
     pub accent_edge: Color32,
-    /// The translucent fill behind selected text.
+    /// Highlight behind selected text.
     pub text_selection: Color32,
     pub selected_row: Color32,
     pub selected_row_child: Color32,
@@ -73,13 +74,17 @@ pub struct Tokens {
     pub tab_groups: [Color32; 8],
 }
 
-/// FigCraft's brand green for solid surfaces.
-pub const BRAND: Color32 = Color32::from_rgb(0x02, 0xDA, 0x96);
-/// Contrast-safe green for thin selection outlines and white-on-green labels.
-/// It reaches 4.5:1 on white and 3:1 on the dark canvas.
-pub const ACCENT: Color32 = Color32::from_rgb(0x00, 0x87, 0x5F);
-/// Ink on the bright green brand surface (white would not have enough contrast).
-pub const ACCENT_ON: Color32 = Color32::from_rgb(0x07, 0x35, 0x2A);
+/// PWDS Strike Orange. The engine exposes the same default to scripts and Preferences.
+pub const STRIKE_ORANGE: [u8; 3] = [0xF9, 0x73, 0x16];
+pub const BRAND: Color32 = Color32::from_rgb(STRIKE_ORANGE[0], STRIKE_ORANGE[1], STRIKE_ORANGE[2]);
+const BRAND_HOVER: Color32 = Color32::from_rgb(0xFB, 0x92, 0x3C);
+const BRAND_PRESSED: Color32 = Color32::from_rgb(0xEA, 0x58, 0x0C);
+pub const ACCENT_ON: Color32 = Color32::BLACK;
+/// Deeper orange for white-labelled canvas readouts and menu highlights. 4.79:1 against
+/// white and 3.24:1 against the menu. Filled controls use the bright accent with black ink.
+pub const ACCENT: Color32 = Color32::from_rgb(0xC3, 0x4D, 0x08);
+const DARK_MENU: Color32 = Color32::from_gray(0x24);
+const MUTED: Color32 = Color32::from_gray(0x9A);
 /// Id of the canvas overlays' accent for this frame ([`set_canvas_page`]).
 const CANVAS_ACCENT: &str = "figcraft-canvas-accent";
 
@@ -138,22 +143,24 @@ fn highlight(x: Color32, ground: Color32, text: Color32) -> Color32 {
     steps(Color32::WHITE).chain(steps(Color32::BLACK)).chain((0..=255u8).map(Color32::from_gray)).find(|s| ok(*s)).unwrap_or(x)
 }
 
-/// The accent for a selection outline or marker drawn on `ground` (a panel, a menu): the deeper
-/// shade ([`Tokens::accent_strong`]), else the accent itself, whichever first reads at 3:1 there;
+/// The accent for a selection outline or marker drawn on `ground` (a panel, a menu): the bright
+/// shade in dark mode or the deep shade in light mode, then the other shade, if it reads at 3:1;
 /// failing both, the one that stands out more, lightened or deepened until it does.
 pub fn accent_over(t: &Tokens, ground: Color32) -> Color32 {
-    [t.accent_strong, t.accent].into_iter().find(|x| ratio(*x, ground) >= MARK_CONTRAST).unwrap_or_else(|| {
+    let shades = if t.dark { [t.accent, t.accent_strong] } else { [t.accent_strong, t.accent] };
+    shades.into_iter().find(|x| ratio(*x, ground) >= MARK_CONTRAST).unwrap_or_else(|| {
         let best = if ratio(t.accent, ground) > ratio(t.accent_strong, ground) { t.accent } else { t.accent_strong };
         readable(best, ground)
     })
 }
 
 /// The accent for an outline or marker that crosses several `grounds` (a line drawn across the
-/// edge of two fills): the deeper shade, else the accent itself, whichever first reads at 3:1 on
+/// edge of two fills): the theme's preferred shade, then the other, if it reads at 3:1 on
 /// each; failing both, the deeper shade lightened or deepened until it does.
 pub fn accent_over_all(t: &Tokens, grounds: &[Color32]) -> Color32 {
     let ok = |x: Color32| grounds.iter().all(|g| ratio(x, *g) >= MARK_CONTRAST);
-    [t.accent_strong, t.accent].into_iter().find(|x| ok(*x)).unwrap_or_else(|| {
+    let shades = if t.dark { [t.accent, t.accent_strong] } else { [t.accent_strong, t.accent] };
+    shades.into_iter().find(|x| ok(*x)).unwrap_or_else(|| {
         let first = grounds.first().copied().unwrap_or(t.panel);
         let away = if ratio(Color32::WHITE, first) >= ratio(Color32::BLACK, first) { Color32::WHITE } else { Color32::BLACK };
         shade(t.accent_strong, away, ok)
@@ -162,15 +169,15 @@ pub fn accent_over_all(t: &Tokens, grounds: &[Color32]) -> Color32 {
 
 /// The accent for a mark that alone shows a state (a selection ring, a current-item dot, a
 /// selected keyframe) on `ground`: the accent itself while it stands out there as well as the
-/// built-in green does (the green always does), else the shade [`accent_over`] picks, so an
+/// default accent does (the default always does), else the shade [`accent_over`] picks, so an
 /// accent in the panel's own colour still shows.
 pub fn accent_mark(t: &Tokens, ground: Color32) -> Color32 {
     if ratio(t.accent, ground) >= ratio(BRAND, ground).min(MARK_CONTRAST) { t.accent } else { accent_over(t, ground) }
 }
 
 /// A translucent tint of the accent (`k`: its opacity) for a bar or line drawn on `ground`: the
-/// accent's own while, painted there, it stands off `ground` as far as the built-in green's tint
-/// does (the green's always does), else the tint of a shade that does: the mark shade
+/// accent's own while, painted there, it stands off `ground` as far as the default accent's tint
+/// does (the default always does), else the tint of a shade that does: the mark shade
 /// ([`accent_mark`]), the focus colour, then black or white.
 pub fn accent_tint(t: &Tokens, ground: Color32, k: f32) -> Color32 {
     let ground = Color32::from_rgb(ground.r(), ground.g(), ground.b());
@@ -197,14 +204,14 @@ pub fn text_ink(preferred: Color32, bg: Color32) -> Color32 {
     if ratio(preferred, bg) >= 4.5 { preferred } else { ink_on(bg) }
 }
 
-/// A progress bar's fill on its `track`: the accent's deeper shade (the darker green by default)
-/// while it shows there as well as that green does, else the shade [`accent_over`] picks.
+/// A progress bar's fill on its `track`: the accent's deeper shade (deep orange by default)
+/// while it shows there as well as the default does, else the shade [`accent_over`] picks.
 pub fn progress(t: &Tokens, track: Color32) -> Color32 {
     if ratio(t.accent_strong, track) >= ratio(ACCENT, track).min(MARK_CONTRAST) { t.accent_strong } else { accent_over(t, track) }
 }
 
 /// The fill of a selected vector point or handle, drawn in the canvas accent `col` beside the white
-/// fill of the unselected ones: `col` while it stands apart from white (the greens do), else a
+/// fill of the unselected ones: `col` while it stands apart from white (both oranges do), else a
 /// deeper shade of it at 3:1 on white, so a white or near-white accent still tells them apart.
 pub fn selected_point(col: Color32) -> Color32 {
     let col = Color32::from_rgb(col.r(), col.g(), col.b());
@@ -212,7 +219,7 @@ pub fn selected_point(col: Color32) -> Color32 {
 }
 
 /// How far a selected point's fill stands from the white of an unselected one, at the least (the
-/// bright green is 1.8:1).
+/// default orange is 2.8:1).
 const POINT_STEP: f32 = 1.5;
 
 /// An accent fill that marks a state (an active tool, a checked box, a toggle that is on) or a
@@ -243,7 +250,7 @@ pub fn under_white(t: &Tokens, c: Color32) -> Color32 {
 }
 
 /// The accent the preferences keep (`#RRGGBB`, `pref.accentColor`); empty or anything else: the
-/// built-in green ([`BRAND`]).
+/// default accent ([`BRAND`]).
 pub fn accent_color(hex: &str) -> Color32 {
     let hex = hex.strip_prefix('#').unwrap_or(hex);
     let channel = |i: usize| hex.get(i..i + 2).and_then(|h| u8::from_str_radix(h, 16).ok());
@@ -318,15 +325,16 @@ impl Tokens {
             field_hover_border: Color32::from_rgb(0xE6, 0xE6, 0xE6),
             accent: BRAND,
             accent_strong: ACCENT,
-            accent_hover: Color32::from_rgb(0x00, 0xAD, 0x78),
+            accent_hover: BRAND_HOVER,
+            accent_pressed: BRAND_PRESSED,
             accent_on: ACCENT_ON,
             tool_foreground: ACCENT_ON,
-            // Darker green keeps links and labels legible on white and selected rows.
-            accent_text: Color32::from_rgb(0x00, 0x7A, 0x56),
+            // Deep orange keeps links and labels legible on white and selected rows.
+            accent_text: Color32::from_rgb(0x9C, 0x37, 0x00),
             accent_edge: Color32::TRANSPARENT,
             text_selection: BRAND.gamma_multiply(SELECTION_TINT),
-            selected_row: Color32::from_rgb(0xE0, 0xFB, 0xF1),
-            selected_row_child: Color32::from_rgb(0xF1, 0xFC, 0xF7),
+            selected_row: Color32::from_rgb(0xFF, 0xF1, 0xE8),
+            selected_row_child: Color32::from_rgb(0xFF, 0xF7, 0xEF),
             // A shade darker than the canvas purple: 5.5:1 on white, 4.7:1 on the selected
             // component row and 5.0:1 on a hovered row (the canvas purple reaches 3.8:1 and 4.1:1).
             component: Color32::from_rgb(0x86, 0x38, 0xF0),
@@ -341,11 +349,11 @@ impl Tokens {
             tab_bar: Color32::from_rgb(0xE8, 0xE8, 0xE8),
             tab_active: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             shadow: Color32::from_black_alpha(40),
-            menu: Color32::from_rgb(0x1E, 0x1E, 0x1E),
+            menu: DARK_MENU,
             menu_text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             menu_hover: ACCENT,
-            menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
-            focus: Color32::from_rgb(0x00, 0x7A, 0x56),
+            menu_dim: MUTED,
+            focus: Color32::from_rgb(0xAB, 0x40, 0x00),
             tab_groups: [
                 Color32::from_rgb(0x6E, 0x6E, 0x6E),
                 Color32::from_rgb(0x1F, 0x63, 0xD6),
@@ -362,51 +370,49 @@ impl Tokens {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            bg: Color32::from_rgb(0x2C, 0x2C, 0x2C),
-            panel: Color32::from_rgb(0x2C, 0x2C, 0x2C),
-            canvas: Color32::from_rgb(0x1E, 0x1E, 0x1E),
-            border: Color32::from_rgb(0x44, 0x44, 0x44),
-            border_strong: Color32::from_rgb(0x55, 0x55, 0x55),
-            text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
-            // Labels and secondary icons: 7:1 or more (WCAG AAA) on panels, fields, hovered and
-            // selected rows (#B3B3B3 was 5.4:1 on a selected row, #3071), still greyer than text.
-            text_secondary: Color32::from_rgb(0xD0, 0xD0, 0xD0),
-            text_tertiary: Color32::from_rgb(0x88, 0x88, 0x88),
-            // White, as the text beside them.
+            bg: Color32::from_gray(0x12),
+            panel: Color32::from_gray(0x18),
+            canvas: Color32::BLACK,
+            border: Color32::from_gray(0x2A),
+            border_strong: Color32::from_gray(0x33),
+            text: Color32::WHITE,
+            text_secondary: Color32::from_gray(0xB3),
+            text_tertiary: MUTED,
             icon: Color32::WHITE,
-            icon_secondary: Color32::from_rgb(0xD0, 0xD0, 0xD0),
-            hover: Color32::from_rgb(0x38, 0x38, 0x38),
-            pressed: Color32::from_rgb(0x44, 0x44, 0x44),
-            field: Color32::from_rgb(0x38, 0x38, 0x38),
-            field_hover_border: Color32::from_rgb(0x4D, 0x4D, 0x4D),
+            icon_secondary: Color32::from_gray(0xB3),
+            hover: Color32::from_gray(0x28),
+            pressed: Color32::from_gray(0x33),
+            field: DARK_MENU,
+            field_hover_border: Color32::from_gray(0x4A),
             accent: BRAND,
             accent_strong: ACCENT,
-            accent_hover: Color32::from_rgb(0x52, 0xE9, 0xB7),
+            accent_hover: BRAND_HOVER,
+            accent_pressed: BRAND_PRESSED,
             accent_on: ACCENT_ON,
             tool_foreground: ACCENT_ON,
-            accent_text: Color32::from_rgb(0x52, 0xE9, 0xB7),
+            accent_text: BRAND,
             accent_edge: Color32::TRANSPARENT,
-            text_selection: BRAND.gamma_multiply(SELECTION_TINT),
-            selected_row: Color32::from_rgb(0x16, 0x42, 0x36),
-            selected_row_child: Color32::from_rgb(0x12, 0x37, 0x2D),
-            // 5.4:1 on the panel, 4.6:1 on the selected component row, 4.5:1 on a hovered row
-            // (the canvas purple reaches 3.1:1 and 2.7:1, #1903).
+            text_selection: Color32::from_gray(0x33),
+            // At #282828 secondary labels retain AAA and muted hints retain AA.
+            selected_row: Color32::from_gray(0x28),
+            selected_row_child: DARK_MENU,
+            // Purple identifies component/instance glyphs, never the surface behind them.
             component: Color32::from_rgb(0xD2, 0x7C, 0xFF),
-            component_row: Color32::from_rgb(0x3E, 0x30, 0x52),
-            component_row_child: Color32::from_rgb(0x36, 0x2B, 0x47),
+            component_row: DARK_MENU,
+            component_row_child: Color32::from_gray(0x12),
             danger: Color32::from_rgb(0xF2, 0x48, 0x22),
             success: DEV_READY,
             warning: Color32::from_rgb(0xFF, 0xCD, 0x29),
             guide: Color32::from_rgb(0xF2, 0x48, 0x22),
             padding_grip: Color32::from_rgb(0xF2, 0x48, 0x8C),
             padding_grip_border: Color32::WHITE,
-            tab_bar: Color32::from_rgb(0x1E, 0x1E, 0x1E),
-            tab_active: Color32::from_rgb(0x2C, 0x2C, 0x2C),
+            tab_bar: Color32::from_gray(0x12),
+            tab_active: Color32::from_gray(0x18),
             shadow: Color32::from_black_alpha(90),
-            menu: Color32::from_rgb(0x1E, 0x1E, 0x1E),
+            menu: DARK_MENU,
             menu_text: Color32::from_rgb(0xFF, 0xFF, 0xFF),
             menu_hover: ACCENT,
-            menu_dim: Color32::from_rgb(0x9A, 0x9A, 0x9A),
+            menu_dim: MUTED,
             focus: BRAND,
             tab_groups: [
                 Color32::from_rgb(0xA0, 0xA0, 0xA0),
@@ -421,7 +427,7 @@ impl Tokens {
         }
     }
 
-    /// These tokens with `accent` (opaque) in place of the built-in green: each theme takes its own
+    /// These tokens with `accent` (opaque) in place of the default accent: each theme takes its own
     /// shades of it, chosen so that text, outlines and the focus ring keep their contrast
     /// ([`BRAND`]: the tokens as they are).
     pub fn with_accent(self, accent: Color32) -> Self {
@@ -441,43 +447,47 @@ impl Tokens {
         let ink = |x: Color32| ratio(x, base) >= 4.5;
         t.accent_on = [white, deep].into_iter().find(|x| ink(*x)).unwrap_or(if ratio(white, base) >= ratio(black, base) { white } else { black });
         t.tool_foreground = t.accent_on;
-        // Selected rows: a tint of the accent that keeps the dim and secondary text readable.
-        let (ground, away) = if self.dark { (self.canvas, self.canvas) } else { (white, white) };
-        let row = |k: f32| {
-            shade(mix(ground, base, k), away, |x| {
-                ratio(self.text_tertiary, x) >= 3.0 && ratio(self.text_secondary, x) >= 4.5 && ratio(self.text, x) >= 4.5
-            })
-        };
-        (t.selected_row, t.selected_row_child) = if self.dark { (row(0.2), row(0.14)) } else { (row(0.12), row(0.06)) };
-        // An accent close to the panel (white, the dark grey) tints the rows into it, and the row
-        // is the Layers panel's only sign of the selection: such rows take a grey step off the
-        // panel, in whichever direction keeps the text readable.
-        let readable_row = |x: Color32| ratio(self.text_tertiary, x) >= 3.0 && ratio(self.text_secondary, x) >= 4.5 && ratio(self.text, x) >= 4.5;
-        let apart = |x: Color32, step: f32| {
-            if ratio(x, self.panel) >= step {
-                return x;
-            }
-            [black, white]
-                .into_iter()
-                .flat_map(|to| (1..=40).map(move |i| mix(x, to, i as f32 * 0.01)))
-                .find(|y| ratio(*y, self.panel) >= step && readable_row(*y))
-                .unwrap_or(x)
-        };
-        t.selected_row = apart(t.selected_row, ROW_STEP);
-        t.selected_row_child = apart(t.selected_row_child, CHILD_ROW_STEP);
         // The focus ring (and a focused field's border) at 3:1 on the panels, the canvas and the
         // fields.
         let toward = if self.dark { white } else { black };
         t.focus = shade(base, toward, |x| [self.panel, self.canvas, self.field, self.hover].iter().all(|g| ratio(x, *g) >= MARK_CONTRAST));
-        // Selected text: a tint of the accent that shows on the panels and the fields and keeps
-        // the text on it readable; an accent too close to them tints with a shade of it instead.
-        let shows =
-            |h: Color32| [self.panel, self.field].iter().all(|g| ratio(over(h, *g), *g) >= SELECTION_STEP && ratio(self.text, over(h, *g)) >= 4.5);
-        t.text_selection = [base, t.accent_strong, t.focus, toward]
-            .into_iter()
-            .map(|x| x.gamma_multiply(SELECTION_TINT))
-            .find(|h| shows(*h))
-            .unwrap_or(toward.gamma_multiply(SELECTION_TINT));
+        // Dark selections keep neutral surfaces. The leading rule picks up the custom accent.
+        if !self.dark {
+            // Selected rows: a tint of the accent that keeps the dim and secondary text readable.
+
+            let row = |k: f32| {
+                shade(mix(white, base, k), white, |x| {
+                    ratio(self.text_tertiary, x) >= 3.0 && ratio(self.text_secondary, x) >= 4.5 && ratio(self.text, x) >= 4.5
+                })
+            };
+            (t.selected_row, t.selected_row_child) = (row(0.12), row(0.06));
+            // An accent close to the panel (white, the dark grey) tints the rows into it, and the row
+            // is the Layers panel's only sign of the selection: such rows take a grey step off the
+            // panel, in whichever direction keeps the text readable.
+            let readable_row = |x: Color32| ratio(self.text_tertiary, x) >= 3.0 && ratio(self.text_secondary, x) >= 4.5 && ratio(self.text, x) >= 4.5;
+            let apart = |x: Color32, step: f32| {
+                if ratio(x, self.panel) >= step {
+                    return x;
+                }
+                [black, white]
+                    .into_iter()
+                    .flat_map(|to| (1..=40).map(move |i| mix(x, to, i as f32 * 0.01)))
+                    .find(|y| ratio(*y, self.panel) >= step && readable_row(*y))
+                    .unwrap_or(x)
+            };
+            t.selected_row = apart(t.selected_row, ROW_STEP);
+            t.selected_row_child = apart(t.selected_row_child, CHILD_ROW_STEP);
+            // Selected text: a tint of the accent that shows on the panels and the fields and keeps
+            // the text on it readable; an accent too close to them tints with a shade of it instead.
+            let shows = |h: Color32| {
+                [self.panel, self.field].iter().all(|g| ratio(over(h, *g), *g) >= SELECTION_STEP && ratio(self.text, over(h, *g)) >= 4.5)
+            };
+            t.text_selection = [base, t.accent_strong, t.focus, toward]
+                .into_iter()
+                .map(|x| x.gamma_multiply(SELECTION_TINT))
+                .find(|h| shows(*h))
+                .unwrap_or(toward.gamma_multiply(SELECTION_TINT));
+        }
         // Links and accent labels on the panels, the rows and the selection highlight.
         let grounds = [
             self.panel,
@@ -489,7 +499,7 @@ impl Tokens {
             over(t.text_selection, self.field),
         ];
         t.accent_text = shade(base, toward, |x| grounds.iter().all(|g| ratio(x, *g) >= 4.5));
-        // Primary buttons: an accent that sits as close to the panel as the built-in green or
+        // Primary buttons: an accent that sits as close to the panel as the default accent or
         // closer takes a 1 px edge that reads on the panel, so the button keeps its shape.
         let edge = |x: Color32| ratio(x, self.panel) >= ratio(BRAND, self.panel).min(MARK_CONTRAST);
         t.accent_edge = if edge(base) { Color32::TRANSPARENT } else { accent_over(&t, self.panel) };
@@ -500,7 +510,34 @@ impl Tokens {
         let ways = if self.dark { [lighter, deeper] } else { [deeper, lighter] };
         let away = if ratio(t.accent_on, white) > ratio(t.accent_on, black) { white } else { black };
         t.accent_hover = ways.into_iter().find(|x| *x != base && ratio(t.accent_on, *x) >= 4.5).unwrap_or_else(|| mix(base, away, 0.2));
+        // Move farther from the ink on press, including when the accent is pure black or white.
+        t.accent_pressed = mix(base, away, 0.4);
+        if t.accent_pressed == base {
+            t.accent_pressed = mix(base, t.accent_hover, 0.5);
+        }
         t
+    }
+
+    /// A filled control keeps its ink throughout the press, even when dragged off the button.
+    pub fn button_fill(&self, response: &egui::Response) -> Color32 {
+        if response.is_pointer_button_down_on() {
+            self.accent_pressed
+        } else if response.hovered() {
+            self.accent_hover
+        } else {
+            self.accent
+        }
+    }
+
+    /// Background of a flat control (icon, tab, or secondary button).
+    pub fn control_fill(&self, response: &egui::Response) -> Color32 {
+        if response.is_pointer_button_down_on() {
+            self.pressed
+        } else if response.hovered() {
+            self.hover
+        } else {
+            Color32::TRANSPARENT
+        }
     }
 
     pub fn get(ctx: &Context) -> Tokens {
@@ -567,16 +604,16 @@ pub(crate) const CONTROL_RADIUS: u8 = 5;
 fn visuals(t: Tokens) -> Visuals {
     let mut v = if t.dark { Visuals::dark() } else { Visuals::light() };
     v.panel_fill = t.panel;
-    v.window_fill = t.panel;
+    v.window_fill = if t.dark { t.field } else { t.panel };
     v.extreme_bg_color = t.field;
     v.faint_bg_color = t.hover;
     v.override_text_color = Some(t.text);
+    v.weak_text_color = Some(t.text_tertiary);
     v.window_stroke = Stroke::new(1.0, t.border);
     v.window_corner_radius = egui::CornerRadius::same(PANEL_RADIUS);
     v.menu_corner_radius = egui::CornerRadius::same(MENU_RADIUS);
     v.selection.bg_fill = t.text_selection;
-    // Also the colour of selected text on that highlight (and a focused text box's outline): the
-    // theme's readable green, not the darker one that sinks into the dark theme's highlight.
+    // Selected text and focused field outlines both need to read against the selection.
     v.selection.stroke = Stroke::new(1.0, t.accent_text);
     v.hyperlink_color = t.accent_text;
     for w in [&mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open, &mut v.widgets.noninteractive] {
@@ -585,6 +622,15 @@ fn visuals(t: Tokens) -> Visuals {
     }
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.border);
     v.widgets.noninteractive.bg_fill = t.panel;
+    v.widgets.noninteractive.weak_bg_fill = t.panel;
+    v.widgets.open.bg_fill = t.pressed;
+    v.widgets.open.weak_bg_fill = t.pressed;
+    v.widgets.open.bg_stroke = Stroke::new(1.0, t.field_hover_border);
+    v.code_bg_color = t.field;
+    if t.dark {
+        v.warn_fg_color = t.warning;
+        v.error_fg_color = t.danger;
+    }
     v.widgets.inactive.bg_fill = t.field;
     v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
     v.widgets.inactive.bg_stroke = Stroke::NONE;
@@ -881,16 +927,75 @@ mod tests {
     use super::*;
 
     #[test]
-    fn canvas_overlays_take_the_green_that_stands_out_on_the_page() {
+    fn dark_surfaces_and_text_use_the_neutral_scale() {
+        let t = Tokens::dark();
+        let v = visuals(t);
+        for (level, surfaces) in [
+            (0x00, &[t.canvas][..]),
+            (0x12, &[t.bg, t.tab_bar, t.component_row_child]),
+            (0x18, &[t.panel, t.tab_active, v.panel_fill]),
+            (0x24, &[t.field, t.menu, v.window_fill, v.extreme_bg_color, t.selected_row_child, t.component_row]),
+            (0x28, &[t.hover, t.selected_row, v.widgets.hovered.bg_fill]),
+            (0x33, &[t.pressed, t.text_selection, v.widgets.active.bg_fill, v.widgets.open.bg_fill]),
+            (0x2A, &[t.border]),
+            (0x33, &[t.border_strong]),
+            (0x4A, &[t.field_hover_border]),
+            (0xFF, &[t.text, t.menu_text, t.icon]),
+            (0xB3, &[t.text_secondary, t.icon_secondary]),
+            (0x9A, &[t.text_tertiary, t.menu_dim, v.weak_text_color.unwrap()]),
+        ] {
+            for color in surfaces {
+                assert_eq!(*color, Color32::from_gray(level));
+            }
+        }
+        assert_eq!(c32(figcraft_color::Color::DARK_PAGE), t.canvas);
+        assert!(ratio(t.menu_dim, t.menu) >= 4.5);
+        assert!(ratio(t.text_secondary, t.pressed) >= 4.5);
+    }
+
+    #[test]
+    fn strike_orange_is_shared_by_preferences_and_filled_controls() {
+        assert_eq!(figcraft_engine::DEFAULT_ACCENT, "#F97316");
+        assert_eq!(accent_color(figcraft_engine::DEFAULT_ACCENT), BRAND);
+        for t in [Tokens::dark(), Tokens::light()] {
+            assert_eq!(t.accent, Color32::from_rgb(0xF9, 0x73, 0x16));
+            assert_eq!(t.accent_hover, Color32::from_rgb(0xFB, 0x92, 0x3C));
+            assert_eq!(t.accent_pressed, Color32::from_rgb(0xEA, 0x58, 0x0C));
+            assert_eq!((t.accent_on, t.tool_foreground), (Color32::BLACK, Color32::BLACK));
+            let ctx = Context::default();
+            apply(&ctx, t);
+            let mut point = egui::Pos2::ZERO;
+            for expected in [t.accent, t.accent_hover, t.accent_pressed] {
+                let events = if expected == t.accent_pressed {
+                    press(point, true)
+                } else if expected == t.accent_hover {
+                    vec![egui::Event::PointerMoved(point)]
+                } else {
+                    vec![]
+                };
+                let mut out = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+                    point = crate::widgets::button(ui, "Export", true, true).rect.center();
+                });
+                out.textures_delta.clear();
+                assert!(
+                    out.shapes.iter().any(|s| matches!(&s.shape, egui::Shape::Rect(r) if r.rect.contains(point) && r.fill == expected)),
+                    "{expected:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn canvas_overlays_take_the_orange_that_stands_out_on_the_page() {
         let ctx = Context::default();
         assert_eq!(canvas_accent(&ctx), ACCENT, "before any page shows");
         set_canvas_page(&ctx, Color32::from_rgb(0x1E, 0x1E, 0x1E));
-        assert_eq!(canvas_accent(&ctx), BRAND, "the bright green on a dark page");
+        assert_eq!(canvas_accent(&ctx), BRAND, "the bright orange on a dark page");
         set_canvas_page(&ctx, Color32::WHITE);
-        assert_eq!(canvas_accent(&ctx), ACCENT, "the darker green on a light page");
+        assert_eq!(canvas_accent(&ctx), ACCENT, "the deep orange on a light page");
         set_canvas_page(&ctx, Color32::from_rgb(0xF5, 0xF5, 0xF5));
         assert_eq!(canvas_accent(&ctx), ACCENT);
-        // White text never sits on the bright green.
+        // White text never sits on the bright orange.
         let t = Tokens::light();
         assert_eq!(under_white(&t, BRAND), ACCENT);
         assert_eq!(under_white(&t, COMPONENT), COMPONENT);
@@ -904,7 +1009,7 @@ mod tests {
             // selected rows, still dimmer than secondary text.
             for bg in [t.panel, t.field, t.hover, t.selected_row, t.selected_row_child, t.component_row, t.component_row_child] {
                 let ratio = c(t.text_tertiary).contrast(c(bg));
-                assert!(ratio >= 3.0, "{theme}: dim text {:?} on {bg:?} is {ratio:.2}:1", t.text_tertiary);
+                assert!(ratio >= if t.dark { 4.5 } else { 3.0 }, "{theme}: dim text {:?} on {bg:?} is {ratio:.2}:1", t.text_tertiary);
                 assert!(ratio < c(t.text_secondary).contrast(c(bg)), "{theme}: dim text reads dimmer than secondary text");
             }
             // Selected text (renaming a page or layer, any text box) on the selection highlight.
@@ -912,16 +1017,21 @@ mod tests {
             for bg in [t.panel, t.field] {
                 let highlight = over(v.selection.bg_fill, bg);
                 let ratio = c(v.selection.stroke.color).contrast(c(highlight));
-                assert!(ratio >= 3.0, "{theme}: selected text on {highlight:?} is {ratio:.2}:1");
+                assert!(ratio >= 4.5, "{theme}: selected text on {highlight:?} is {ratio:.2}:1");
             }
         }
     }
 
     /// Custom accents at the edges: white (the light panel), black, the menus' and the dark
     /// panel's own colours, dark ones, a light one and a mid grey.
-    const EDGE_ACCENTS: [Color32; 10] = [
+    const EDGE_ACCENTS: [Color32; 15] = [
         Color32::WHITE,
         Color32::BLACK,
+        Color32::from_gray(0x12),
+        Color32::from_gray(0x18),
+        Color32::from_gray(0x24),
+        Color32::from_gray(0x28),
+        Color32::from_gray(0x33),
         Color32::from_rgb(0x1E, 0x1E, 0x1E),
         Color32::from_rgb(0x2C, 0x2C, 0x2C),
         Color32::from_rgb(0x11, 0x11, 0x11),
@@ -998,26 +1108,36 @@ mod tests {
     fn any_accent_keeps_text_outlines_and_focus_readable_in_both_themes() {
         let presets = figcraft_engine::ACCENT_PRESETS.map(|(_, hex)| accent_color(hex));
         for base in [Tokens::light(), Tokens::dark()] {
-            assert_eq!(base.with_accent(BRAND), base, "the built-in green leaves the tokens as they are");
+            assert_eq!(base.with_accent(BRAND), base, "the default accent leaves the tokens as they are");
             for accent in presets.into_iter().chain(EDGE_ACCENTS) {
                 let t = base.with_accent(accent);
                 let what = format!("{} theme, accent {accent:?}", if t.dark { "dark" } else { "light" });
                 if accent != BRAND {
                     assert_eq!(t.accent, accent, "{what}: the accent itself fills solid surfaces");
-                    assert_ne!(t.selected_row, base.selected_row, "{what}: selected rows take the accent");
+                    if t.dark {
+                        assert_eq!(
+                            (t.selected_row, t.selected_row_child, t.text_selection),
+                            (base.selected_row, base.selected_row_child, base.text_selection)
+                        );
+                        assert!(ratio(accent_over(&t, t.selected_row), t.selected_row) >= 3.0, "{what}: selection marker");
+                    } else {
+                        assert_ne!(t.selected_row, base.selected_row, "{what}: selected rows take the accent");
+                    }
                 }
                 assert!(ratio(t.accent_strong, Color32::WHITE) >= 4.5, "{what}: white labels on the deep shade");
-                if accent != BRAND {
-                    // A primary button's label, resting and hovered.
-                    assert!(ratio(t.accent_on, t.accent) >= 4.5, "{what}: the label on a primary button");
-                    assert!(ratio(t.accent_on, t.accent_hover) >= 4.5, "{what}: the label on a hovered primary button");
-                    assert_ne!(t.accent_hover, t.accent, "{what}: hovering shows");
+                for fill in [t.accent, t.accent_hover, t.accent_pressed] {
+                    assert!(ratio(t.accent_on, fill) >= 4.5, "{what}: primary button label on {fill:?}");
                 }
+                assert_ne!(t.accent_hover, t.accent, "{what}: hovering shows");
+                assert_ne!(t.accent_pressed, t.accent, "{what}: pressing shows");
                 for g in [t.panel, t.field, t.hover, t.selected_row, t.selected_row_child] {
                     assert!(ratio(t.accent_text, g) >= 4.5, "{what}: accent text on {g:?}");
                 }
                 for g in [t.selected_row, t.selected_row_child] {
-                    assert!(ratio(t.text_secondary, g) >= 4.5 && ratio(t.text_tertiary, g) >= 3.0, "{what}: text on the selected row {g:?}");
+                    assert!(
+                        ratio(t.text_secondary, g) >= 4.5 && ratio(t.text_tertiary, g) >= if t.dark { 4.5 } else { 3.0 },
+                        "{what}: text on the selected row {g:?}"
+                    );
                 }
                 for g in [t.panel, t.canvas, t.field, t.hover] {
                     assert!(ratio(t.focus, g) >= 3.0, "{what}: the focus ring and a focused field's border on {g:?}");
@@ -1078,7 +1198,10 @@ mod tests {
                 assert!(ratio(t.selected_row, t.panel) >= ROW_STEP, "{what}: the selected row {:?} on the panel", t.selected_row);
                 assert!(ratio(t.selected_row_child, t.panel) >= CHILD_ROW_STEP, "{what}: a selected layer's child {:?}", t.selected_row_child);
                 for g in [t.selected_row, t.selected_row_child] {
-                    assert!(ratio(t.text, g) >= 4.5 && ratio(t.text_tertiary, g) >= 3.0, "{what}: text on the selected row {g:?}");
+                    assert!(
+                        ratio(t.text, g) >= 4.5 && ratio(t.text_tertiary, g) >= if t.dark { 4.5 } else { 3.0 },
+                        "{what}: text on the selected row {g:?}"
+                    );
                 }
                 // Selected text: the highlight shows on the panel and the fields, its text reads.
                 let v = visuals(t);
@@ -1091,7 +1214,7 @@ mod tests {
                 // reads on the fill.
                 let fill_shows = ratio(t.accent, t.panel) >= ratio(BRAND, t.panel).min(MARK_CONTRAST);
                 assert!(fill_shows || ratio(t.accent_edge, t.panel) >= MARK_CONTRAST, "{what}: the button's edge {:?}", t.accent_edge);
-                assert!(ratio(t.accent_on, t.accent) >= 4.5 || accent == BRAND, "{what}: the button's label");
+                assert!(ratio(t.accent_on, t.accent) >= 4.5, "{what}: the button's label");
             }
         }
     }
@@ -1131,11 +1254,11 @@ mod tests {
     }
 
     #[test]
-    fn state_marks_show_on_their_ground_and_the_green_keeps_its_own() {
+    fn state_marks_show_on_their_ground_and_the_orange_keeps_its_own() {
         let presets = figcraft_engine::ACCENT_PRESETS.map(|(_, hex)| accent_color(hex));
         for base in [Tokens::light(), Tokens::dark()] {
             for g in [base.panel, base.field, base.selected_row] {
-                assert_eq!(accent_mark(&base, g), BRAND, "the built-in green draws its marks as before");
+                assert_eq!(accent_mark(&base, g), BRAND, "the default accent draws its own marks");
             }
             let matching = [base.panel, base.field, base.hover, base.bg];
             for accent in presets.into_iter().chain(EDGE_ACCENTS).chain(matching) {
@@ -1150,7 +1273,7 @@ mod tests {
 
     #[test]
     fn selected_vector_points_stand_apart_from_the_white_ones_whatever_the_accent() {
-        // The greens draw as before.
+        // Both default shades stand out on white.
         assert_eq!(selected_point(BRAND), BRAND);
         assert_eq!(selected_point(ACCENT), ACCENT);
         let ctx = Context::default();
@@ -1176,11 +1299,11 @@ mod tests {
     }
 
     #[test]
-    fn accent_tints_show_on_their_ground_and_the_green_keeps_its_own() {
+    fn accent_tints_show_on_their_ground_and_the_orange_keeps_its_own() {
         let presets = figcraft_engine::ACCENT_PRESETS.map(|(_, hex)| accent_color(hex));
         for base in [Tokens::light(), Tokens::dark()] {
             for k in [0.35, 0.45] {
-                assert_eq!(accent_tint(&base, base.panel, k), BRAND.gamma_multiply(k), "the green's tint as before");
+                assert_eq!(accent_tint(&base, base.panel, k), BRAND.gamma_multiply(k), "the default tint");
                 for accent in presets.into_iter().chain(EDGE_ACCENTS).chain([base.panel, base.field, base.hover, base.bg]) {
                     let t = base.with_accent(accent);
                     let lit = over(accent_tint(&t, t.panel, k), t.panel);
@@ -1225,9 +1348,9 @@ mod tests {
     }
 
     #[test]
-    fn a_progress_bar_shows_on_its_track_and_the_green_keeps_its_shade() {
+    fn a_progress_bar_shows_on_its_track_and_the_orange_keeps_its_shade() {
         for base in [Tokens::light(), Tokens::dark()] {
-            assert_eq!(progress(&base, base.hover), ACCENT, "the darker green as before");
+            assert_eq!(progress(&base, base.hover), ACCENT, "the contrast-safe orange");
             let presets = figcraft_engine::ACCENT_PRESETS.map(|(_, hex)| accent_color(hex));
             for accent in presets.into_iter().chain(EDGE_ACCENTS).chain([base.hover, base.panel]) {
                 let t = base.with_accent(accent);
@@ -1294,7 +1417,7 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_accent_reads_back_and_anything_else_is_the_green() {
+    fn a_saved_accent_reads_back_and_anything_else_is_the_orange() {
         assert_eq!(accent_color("#0D99FF"), Color32::from_rgb(0x0D, 0x99, 0xFF));
         for junk in ["", "#12345", "#GGGGGG", "0D99FF00", "é9FF00", "#0D99F"] {
             assert_eq!(accent_color(junk), BRAND, "{junk:?}");

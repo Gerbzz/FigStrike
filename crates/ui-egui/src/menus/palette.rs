@@ -213,6 +213,55 @@ pub(super) fn palette(app: &mut FigApp, ctx: &egui::Context) {
     let _ = StrokeKind::Inside;
 }
 
+/// Tools shares the Actions catalogue and dispatch so installed plugins, parameter forms
+/// and widgets behave exactly as they do in the command palette.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn tools_panel(app: &mut FigApp, ui: &mut Ui) {
+    let t = Tokens::get(ui.ctx());
+    let id = ui.scope_id().with("tools_query");
+    let mut query: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+    egui::Frame::NONE.inner_margin(egui::Margin::same(8)).show(ui, |ui| {
+        crate::widgets::text_input(ui, id.with("field"), &mut query, ui.available_width(), tr("Search plugins"));
+    });
+    let sections = palette_sections(app, query.trim(), PaletteTab::Plugins);
+    ui.data_mut(|d| d.insert_temp(id, query));
+    egui::ScrollArea::vertical().id_salt("tools").auto_shrink([false, false]).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.y = 0.0;
+        if tool_row(ui, &t, tr("Icons"), crate::icons::Icon::IconLibrary) {
+            app.ui.left_tab = crate::LeftTab::Icons;
+        }
+        ui.separator();
+        if sections.is_empty() {
+            crate::widgets::label(ui, &format!("{} (0)", tr("Plugins")), t.text_secondary);
+        }
+        for (title, rows) in sections {
+            section(ui, &t, &title, |ui| {
+                for row in rows {
+                    let icon = if row.key.starts_with("widget:") { crate::icons::Icon::Grid } else { crate::icons::Icon::Toolbox };
+                    if tool_row(ui, &t, &row.label, icon) {
+                        run_action(app, &row.key);
+                    }
+                }
+            });
+        }
+    });
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn tool_row(ui: &mut Ui, t: &Tokens, label: &str, icon: crate::icons::Icon) -> bool {
+    let (row, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 32.0), Sense::click());
+    crate::a11y::named_button(&resp, label);
+    let rtl = crate::widgets::rtl(ui);
+    let x = |offset| crate::widgets::flip_x(rtl, row, row.min.x + offset);
+    let rect = row.shrink2(vec2(6.0, 0.0));
+    ui.painter().rect_filled(rect, CornerRadius::same(5), t.control_fill(&resp));
+    crate::a11y::ring_around(ui, rect, &resp);
+    crate::icons::paint(ui.painter(), Rect::from_center_size(pos2(x(24.0), row.center().y), vec2(16.0, 16.0)), icon, t.icon_secondary);
+    let shown = crate::widgets::elide_font(ui, label, (row.width() - 54.0).max(0.0), compact_label_font());
+    ui.painter().text(pos2(x(40.0), row.center().y), crate::widgets::start_align(rtl), &shown, compact_label_font(), t.text);
+    if shown != label { resp.on_hover_text(label).clicked() } else { resp.clicked() }
+}
+
 /// The rows a palette tab shows for the query, by section: All has the layer the query names by
 /// its id or link ([`layer_row`]), Recents, the commands by menu,
 /// then plugins and widgets; Assets this file's components, its libraries' and its styles; Plugins
@@ -554,6 +603,9 @@ fn plugin_rows(app: &FigApp, q: &str) -> Vec<ActionRow> {
     }
     // The Plugins menu's own items (run last, manage, import).
     for m in MENU.iter().filter(|m| m.label != SEP && m.menu.split('/').next() == Some("Plugins") && available(m.id)) {
+        if m.id == "plugins.runLast" && app.session.plugins.last.is_none() {
+            continue;
+        }
         let label = i18n::menu_item(m.id, m.label);
         if matches(&ql, &label, &format!("{} {}", m.label, m.id)) {
             rows.push(command_row(m.id, label.into_owned()));

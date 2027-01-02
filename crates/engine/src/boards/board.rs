@@ -263,6 +263,13 @@ impl Default for BoardTool {
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         spec!(
+            "note.sticky",
+            "Place sticky note",
+            "{x, y, text?, color?, fontSize?, author?, parent?} → {id, text}  an editable sticky note in a design file or board",
+            true,
+            |s, p| items::place_sticky("note.sticky", s, p)
+        ),
+        spec!(
             "board.sticky",
             "Sticky note",
             "{x, y (its top-left, in the parent), text?, color? (yellow|orange|red|pink|violet|blue|green|gray or hex; default the sticky tool's), fontSize? (1 to 1000; default the sticky tool's, 16 at first), author? (a name, or false for none; default yours), parent?} → {id, text}",

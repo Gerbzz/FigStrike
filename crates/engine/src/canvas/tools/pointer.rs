@@ -271,7 +271,7 @@ impl Session {
                 }
                 ToolId::Annotation => self.annotation_down(ev),
                 ToolId::Eyedropper => self.eyedrop(ev),
-                t if t.on_boards() => self.board_down(ev),
+                t if t.on_boards() || t == ToolId::StickyNote => self.board_down(ev),
                 t if t.draws_shape() => self.draw_down(ev),
                 _ => Ok(()),
             },

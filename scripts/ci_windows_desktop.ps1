@@ -14,7 +14,11 @@ if (!(Test-Path -LiteralPath $binary) -or !(Test-Path -LiteralPath $document)) {
 }
 
 $start = [System.Diagnostics.ProcessStartInfo]::new($binary)
-$start.ArgumentList.Add($document)
+# Windows PowerShell 5.1 has no ProcessStartInfo.ArgumentList. Windows file names exclude quotes.
+$start.Arguments = '--fresh "' + $document + '"'
+$profileDir = Join-Path $directory 'config'
+New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+$start.EnvironmentVariables['FIGSTRIKE_CONFIG_DIR'] = $profileDir
 $start.UseShellExecute = $false
 $start.RedirectStandardOutput = $false
 $start.RedirectStandardError = $false
@@ -32,7 +36,7 @@ try {
     }
 
     $status = [ordered]@{
-        platform = 'windows-2025'
+        platform = [System.Environment]::OSVersion.VersionString
         project = [System.IO.Path]::GetFileName($document)
         process_running = !$process.HasExited
         main_window_handle = $handle.ToInt64()

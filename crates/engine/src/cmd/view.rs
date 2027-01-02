@@ -810,7 +810,7 @@ pub fn specs() -> Vec<CommandSpec> {
         spec!(
             "tool.set",
             "Choose tool",
-            "{tool: move|scale|hand|frame|section|slice|rectangle|line|arrow|ellipse|polygon|star|pen|pencil|text|document|comment|annotation|shapeBuilder | on boards: sticky|shape|connector|marker|highlighter|eraser|stamp|mindMap|codeBlock}",
+            "{tool: move|scale|hand|frame|section|slice|rectangle|line|arrow|ellipse|polygon|star|pen|pencil|text|document|comment|stickyNote|annotation|shapeBuilder | on boards: sticky|shape|connector|marker|highlighter|eraser|stamp|mindMap|codeBlock}",
             false,
             |s, p| {
                 let t = req_string("tool.set", p, "tool")?;
@@ -1106,7 +1106,7 @@ mod start_on_home_tests {
     fn the_accent_colour_takes_presets_and_hex_and_persists() {
         let mut s = Session::new();
         let read = s.execute("pref.accentColor", &json!({})).unwrap();
-        assert_eq!((read["color"].as_str(), read["preset"].as_str()), (Some(crate::DEFAULT_ACCENT), Some("green")), "the built-in green");
+        assert_eq!((read["color"].as_str(), read["preset"].as_str()), (Some(crate::DEFAULT_ACCENT), Some("orange")), "Strike Orange");
         assert!(!s.prefs_unsaved, "reading it leaves nothing to save");
         assert_eq!(s.execute("pref.accentColor", &json!({"color": "Blue"})).unwrap()["preset"], "blue");
         assert!(s.prefs_unsaved, "a change is kept at once");
@@ -1127,11 +1127,21 @@ mod start_on_home_tests {
             assert!(s.execute("pref.accentColor", &json!({"color": junk})).is_err(), "{junk} is refused");
         }
         assert!(s.prefs.accent == blue && !s.prefs_unsaved, "a refused colour leaves nothing to save");
-        // Back to the built-in green: nothing is saved for it, and older settings files read as it.
+        // A saved green remains an explicit user choice.
+        assert_eq!(s.execute("pref.accentColor", &json!({"color": "green"})).unwrap()["color"], "#02DA96");
+        assert_eq!(s.prefs.accent, "#02DA96");
+        // Back to Strike Orange: nothing is saved for it, and older settings files read as it.
         s.execute("pref.accentColor", &json!({"color": "default"})).unwrap();
         assert!(s.prefs_unsaved, "the reset is kept at once too");
         assert!(s.prefs.accent.is_empty() && serde_json::to_value(&s.prefs).unwrap().get("accent").is_none());
-        for (saved, want) in [(json!("#0D99FF"), "#0D99FF"), (json!("nonsense"), ""), (json!(7), ""), (json!(null), "")] {
+        for (saved, want) in [
+            (json!("#0D99FF"), "#0D99FF"),
+            (json!("#f97316"), ""),
+            (json!("#FF7A00"), "#FF7A00"),
+            (json!("nonsense"), ""),
+            (json!(7), ""),
+            (json!(null), ""),
+        ] {
             let p: crate::Prefs = serde_json::from_value(json!({"theme": "dark", "accent": saved})).unwrap();
             assert_eq!((p.theme.as_str(), p.accent.as_str()), ("dark", want), "a hand-edited accent costs only itself");
         }

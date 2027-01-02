@@ -363,7 +363,7 @@ pub(crate) fn palette(t: &Tokens) -> [(&'static str, &'static str, Color32); 5] 
         ("red", tr_noop("Red"), t.danger),
         ("yellow", tr_noop("Yellow"), t.warning),
         ("green", tr_noop("Green"), t.success),
-        ("teal", tr_noop("Teal"), crate::theme::BRAND),
+        ("teal", tr_noop("Teal"), Color32::from_rgb(0x02, 0xDA, 0x96)),
         ("purple", tr_noop("Purple"), t.component),
     ]
 }
